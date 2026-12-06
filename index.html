@@ -6,6 +6,7 @@
   <title>index</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     html, body {
@@ -53,6 +54,7 @@
       <button id="btn-view-q1" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-blue-300 whitespace-nowrap transition">Q1</button>
       <button id="btn-view-q2" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 whitespace-nowrap transition">Q2</button>
       <button id="btn-view-q3" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-emerald-300 whitespace-nowrap transition">Q3</button>
+      <button id="btn-nav-mode" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap transition">Mode: Orbite</button>
       <button id="btn-toggle-labels" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-white whitespace-nowrap transition">IDs: OFF</button>
       <button id="btn-toggle-table" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Lots (<span id="lot-count-badge">0</span>)</button>
       <button id="btn-toggle-legend-desk" class="hidden md:inline-block px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Légende</button>
@@ -195,8 +197,7 @@
     ROADS_GRID.ew[3].hasBusLane = false;
 
     // =========================================================================
-    // 1B. CONFIGURATION LOGIQUE DES VOIES DE CIRCULATION (PRÊTE POUR MARQUAGE)
-    //     Aucun rendu ni géométrie ajouté à cette étape.
+    // 1B. CONFIGURATION LOGIQUE DES VOIES DE CIRCULATION
     // =========================================================================
     const ROAD_LANE_PROFILES = {
       AVENUE_STANDARD: {
@@ -215,16 +216,16 @@
       },
       AVENUE_BUS: {
         totalWidth: 24.0,
-        hasBusLane: true,
+        hasBusLane: false,
         parkingClearance: 5.50,
         lanes: [
-          { id: 'BUS_A',   type: 'bus',     direction: -1, width: 3.25, min: -12.00, max: -8.75 },
+          { id: 'PARK_A',  type: 'parking', direction: -1, width: 3.25, min: -12.00, max: -8.75 },
           { id: 'LANE_A1', type: 'driving', direction: -1, width: 3.50, min:  -8.75, max: -5.25 },
           { id: 'LANE_A2', type: 'driving', direction: -1, width: 3.50, min:  -5.25, max: -1.75 },
           { id: 'MEDIAN',  type: 'median',  direction:  0, width: 3.50, min:  -1.75, max:  1.75 },
           { id: 'LANE_B2', type: 'driving', direction:  1, width: 3.50, min:   1.75, max:  5.25 },
           { id: 'LANE_B1', type: 'driving', direction:  1, width: 3.50, min:   5.25, max:  8.75 },
-          { id: 'BUS_B',   type: 'bus',     direction:  1, width: 3.25, min:   8.75, max: 12.00 }
+          { id: 'PARK_B',  type: 'parking', direction:  1, width: 3.25, min:   8.75, max: 12.00 }
         ]
       },
       SECONDARY_STANDARD: {
@@ -245,9 +246,9 @@
         parkingClearance: 5.50,
         lanes: [
           { id: 'PARK_WEST', type: 'parking', direction: -1, width: 2.30, min: -6.00, max: -3.70 },
-          { id: 'LANE_N',    type: 'driving', direction: -1, width: 4.65, min: -3.70, max:  0.95 },
+          { id: 'LANE_S',    type: 'driving', direction:  1, width: 4.65, min: -3.70, max:  0.95 },
           { id: 'MEDIAN',    type: 'median',  direction:  0, width: 0.40, min:  0.95, max:  1.35 },
-          { id: 'LANE_S',    type: 'driving', direction:  1, width: 4.65, min:  1.35, max:  6.00 }
+          { id: 'LANE_N',    type: 'driving', direction: -1, width: 4.65, min:  1.35, max:  6.00 }
         ]
       }
     };
@@ -282,13 +283,22 @@
             lengthWithClearance: (zEndRaw - clearance) - (zStartRaw + clearance)
           });
         }
+        const nsProfile = {
+          ...profile,
+          lanes: profile.lanes.map(l => ({
+            ...l,
+            // Circulation à droite sur axe Nord-Sud : Ouest (-X) -> Sud (+1), Est (+X) -> Nord (-1)
+            direction: l.direction === 0 ? 0 : ((l.min + l.max) < 0 ? 1 : -1)
+          }))
+        };
         axes.push({
           id: `NS_${idx}`,
+          axisIndex: idx,
           orientation: 'NS',
           axisCoord: road.x,
           type: road.type,
           profileKey,
-          profile,
+          profile: nsProfile,
           segments
         });
       });
@@ -315,6 +325,7 @@
         }
         axes.push({
           id: `EW_${idx}`,
+          axisIndex: idx,
           orientation: 'EW',
           axisCoord: road.z,
           type: road.type,
@@ -330,6 +341,888 @@
     const ROAD_TRAFFIC_CONFIG = buildRoadTrafficConfig();
 
     // =========================================================================
+    // 1C. REGISTRE CENTRALISÉ DES MATÉRIAUX & TEXTURES
+    //     Pour intégrer vos textures personnalisées : renseignez simplement
+    //     les chemins dans `maps` (Albedo, Normal, Roughness, AO) ou appelez
+    //     CITY_MATERIALS.setTexture(cle, typeCarte, url, options).
+    //     Aucune géométrie n'a besoin d'être reconstruite.
+    // =========================================================================
+    const TEXTURE_REGISTRY = {
+      // --- A. SURFACES ROUTIÈRES (ASPHALTE / GOUDRON — PACKS R2 2K) ---
+      asphalt_avenue: {
+        label: 'Asphalte — Grandes Avenues (Asphalt019)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 8, y: 8 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.0, y: 1.0 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_secondary: {
+        label: 'Asphalte — Rues Secondaires (Asphalt019)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 8, y: 8 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.0, y: 1.0 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_small: {
+        label: 'Asphalte — Petites Rues (Asphalt019)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 6, y: 6 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.0, y: 1.0 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_intersection: {
+        label: 'Asphalte — Intersections (Asphalt019)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 10, y: 10 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.0, y: 1.0 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_worn: {
+        label: 'Asphalte — Variante Usée (Asphalt019)',
+        category: 'road_surface',
+        color: 0xf1f5f9,
+        roughness: 0.96,
+        metalness: 0.03,
+        uvScale: { x: 8, y: 8 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.1, y: 1.1 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_cracked: {
+        label: 'Asphalte — Variante Fissurée (AsphaltDamage001)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 7, y: 7 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_Roughness.jpg',
+          aoMap: null
+        },
+        normalScale: { x: 1.25, y: 1.25 },
+        aoMapIntensity: 1.0
+      },
+      asphalt_patched: {
+        label: 'Asphalte — Variante Réparée (Road015C)',
+        category: 'road_surface',
+        color: 0xffffff,
+        roughness: 1.0,
+        metalness: 0.02,
+        uvScale: { x: 8, y: 8 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_AmbientOcclusion.jpg'
+        },
+        normalScale: { x: 1.0, y: 1.0 },
+        aoMapIntensity: 1.0
+      },
+
+      // --- B. TROTTOIRS, BORDURES & SURFACES PIÉTONNES ---
+      sidewalk_surface: {
+        label: 'Trottoirs — Surface principale',
+        category: 'sidewalk',
+        color: 0x94a3b8,
+        roughness: 0.90,
+        metalness: 0.02,
+        uvScale: { x: 4, y: 4 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/sidewalk/concrete_albedo.jpg'
+          normalMap: null,    // ex: './textures/sidewalk/concrete_normal.jpg'
+          roughnessMap: null, // ex: './textures/sidewalk/concrete_roughness.jpg'
+          aoMap: null         // ex: './textures/sidewalk/concrete_ao.jpg'
+        },
+        normalScale: { x: 0.8, y: 0.8 },
+        aoMapIntensity: 1.0
+      },
+      sidewalk_curb: {
+        label: 'Bordures de trottoirs (0.20 m)',
+        category: 'sidewalk',
+        color: 0x94a3b8,
+        roughness: 0.85,
+        metalness: 0.04,
+        uvScale: { x: 2, y: 0.2 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/sidewalk/curb_albedo.jpg'
+          normalMap: null,    // ex: './textures/sidewalk/curb_normal.jpg'
+          roughnessMap: null, // ex: './textures/sidewalk/curb_roughness.jpg'
+          aoMap: null         // ex: './textures/sidewalk/curb_ao.jpg'
+        },
+        normalScale: { x: 0.9, y: 0.9 },
+        aoMapIntensity: 1.0
+      },
+      pedestrian_alley: {
+        label: 'Couloirs piétons intra-îlots (1.6 m)',
+        category: 'sidewalk',
+        color: 0x475569,
+        roughness: 0.92,
+        metalness: 0.02,
+        uvScale: { x: 2, y: 2 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/sidewalk/alley_albedo.jpg'
+          normalMap: null,    // ex: './textures/sidewalk/alley_normal.jpg'
+          roughnessMap: null, // ex: './textures/sidewalk/alley_roughness.jpg'
+          aoMap: null         // ex: './textures/sidewalk/alley_ao.jpg'
+        },
+        normalScale: { x: 0.8, y: 0.8 },
+        aoMapIntensity: 1.0
+      },
+
+      // --- C. MARQUAGES ROUTIERS ---
+      marking_white_solid: {
+        label: 'Marquage — Lignes blanches continues',
+        category: 'road_marking',
+        color: 0xe2e8f0,
+        roughness: 0.85,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/white_solid.png' (PNG transparent ou plein)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_white_dashed: {
+        label: 'Marquage — Lignes blanches discontinues',
+        category: 'road_marking',
+        color: 0xe2e8f0,
+        roughness: 0.85,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/white_dashed.png'
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_yellow_double: {
+        label: 'Marquage — Doubles lignes jaunes',
+        category: 'road_marking',
+        color: 0xfacc15,
+        roughness: 0.85,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/yellow_double.png'
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_parking: {
+        label: 'Marquage — Stationnement',
+        category: 'road_marking',
+        color: 0xe2e8f0,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/parking_line.png'
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_stop_line: {
+        label: 'Marquage — Lignes d\'arrêt',
+        category: 'road_marking',
+        color: 0xf1f5f9,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/stop_line.png'
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_crosswalk: {
+        label: 'Marquage — Passages piétons',
+        category: 'road_marking',
+        color: 0xf4f1ea,
+        roughness: 0.92,
+        metalness: 0.0,
+        transparent: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/crosswalk_paint.png' (fallback: grain mat existant)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_bus_zone: {
+        label: 'Marquage — Zones rouges arrêts de bus',
+        category: 'road_marking',
+        color: 0x991b1b,
+        roughness: 0.90,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.1,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+        uvScale: { x: 2, y: 2 },
+        uvRotation: 0,
+        maps: {
+          map: null,          // ex: './textures/markings/bus_zone_red.png'
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+
+      // --- D. FLÈCHES DIRECTIONNELLES (PNG AVEC TRANSPARENCE) ---
+      marking_arrow_straight: {
+        label: 'Flèche — Tout droit',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'straight',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_straight.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_left: {
+        label: 'Flèche — Virage à gauche',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'left',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_left.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_right: {
+        label: 'Flèche — Virage à droite',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'right',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_right.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_straight_left: {
+        label: 'Flèche combinée — Tout droit + Gauche',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'straight_left',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_straight_left.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_straight_right: {
+        label: 'Flèche combinée — Tout droit + Droite',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'straight_right',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_straight_right.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_left_right: {
+        label: 'Flèche combinée — Gauche + Droite',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'left_right',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_left_right.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+      marking_arrow_all: {
+        label: 'Flèche combinée — Tout droit + Gauche + Droite',
+        category: 'directional_arrow',
+        color: 0xffffff,
+        roughness: 0.88,
+        metalness: 0.0,
+        transparent: true,
+        alphaTest: 0.15,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        arrowType: 'all',
+        maps: {
+          map: null,          // ex: './textures/arrows/arrow_all.png' (PNG transparent)
+          normalMap: null,
+          roughnessMap: null,
+          aoMap: null
+        }
+      },
+
+      // --- E. REGARDS TECHNIQUES, ÉGOUTS & GRILLES (RÉSERVATIONS) ---
+      utility_pit_wall: {
+        label: 'Regards — Parois internes (profondeur)',
+        category: 'utility',
+        color: 0x0f172a,
+        roughness: 0.95,
+        metalness: 0.05,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+      utility_pit_floor: {
+        label: 'Regards — Fond de fosse',
+        category: 'utility',
+        color: 0x020617,
+        roughness: 0.98,
+        metalness: 0.0,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+      utility_placeholder_iron: {
+        label: 'Regards — Repère temporaire fonte',
+        category: 'utility',
+        color: 0x334155,
+        roughness: 0.65,
+        metalness: 0.45,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+      utility_placeholder_grate: {
+        label: 'Grilles — Repère temporaire acier',
+        category: 'utility',
+        color: 0x475569,
+        roughness: 0.55,
+        metalness: 0.55,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+
+      // --- F. MOBILIER & SOL DE FOND ---
+      bus_stop_pole: {
+        label: 'Poteaux d\'arrêt de bus',
+        category: 'street_furniture',
+        color: 0x94a3b8,
+        roughness: 0.45,
+        metalness: 0.65,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+      bus_stop_sign: {
+        label: 'Panneaux d\'arrêt de bus',
+        category: 'street_furniture',
+        color: 0x0284c7,
+        roughness: 0.40,
+        metalness: 0.15,
+        uvScale: { x: 1, y: 1 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      },
+      ground_base: {
+        label: 'Sol de fond urbain',
+        category: 'terrain',
+        color: 0x0b1120,
+        roughness: 0.95,
+        metalness: 0.0,
+        uvScale: { x: 20, y: 20 },
+        uvRotation: 0,
+        maps: { map: null, normalMap: null, roughnessMap: null, aoMap: null }
+      }
+    };
+
+    // =========================================================================
+    // 1D. CONFIGURATION & RÉSERVATION DES PLAQUES D'ÉGOUT, REGARDS & GRILLES
+    // =========================================================================
+    const UTILITY_TYPES = {
+      manhole_circular: {
+        label: 'Plaque d\'égout circulaire',
+        surface: 'road',
+        shape: 'circle',
+        diameter: 0.86,
+        width: 0.86,
+        length: 0.86,
+        depth: 0.36,
+        placeholderMat: 'utility_placeholder_iron'
+      },
+      storm_grate_rect: {
+        label: 'Grille d\'évacuation eaux pluviales (chaussée)',
+        surface: 'road',
+        shape: 'rect',
+        width: 0.68,
+        length: 1.24,
+        depth: 0.44,
+        placeholderMat: 'utility_placeholder_grate'
+      },
+      road_utility_hatch: {
+        label: 'Regard technique rectangulaire (chaussée)',
+        surface: 'road',
+        shape: 'rect',
+        width: 1.05,
+        length: 1.55,
+        depth: 0.40,
+        placeholderMat: 'utility_placeholder_iron'
+      },
+      sidewalk_manhole_rect: {
+        label: 'Regard technique de trottoir',
+        surface: 'sidewalk',
+        shape: 'rect',
+        width: 0.88,
+        length: 1.20,
+        depth: 0.30,
+        placeholderMat: 'utility_placeholder_iron'
+      },
+      sidewalk_access_small: {
+        label: 'Petite plaque d\'accès réseau souterrain',
+        surface: 'sidewalk',
+        shape: 'rect',
+        width: 0.50,
+        length: 0.65,
+        depth: 0.22,
+        placeholderMat: 'utility_placeholder_iron'
+      },
+      sidewalk_drain_grate: {
+        label: 'Grille d\'évacuation eaux pluviales (trottoir)',
+        surface: 'sidewalk',
+        shape: 'rect',
+        width: 0.50,
+        length: 0.90,
+        depth: 0.30,
+        placeholderMat: 'utility_placeholder_grate'
+      },
+      curb_inlet_drain: {
+        label: 'Avaloir intégré à la bordure de trottoir',
+        surface: 'sidewalk',
+        shape: 'rect',
+        width: 1.20,
+        length: 0.42,
+        depth: 0.20,
+        placeholderMat: 'utility_placeholder_grate'
+      }
+    };
+
+    const UTILITY_SLOTS = [];
+
+    function createSeededRandom(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function generateUtilitySlots(blocks, busStopsList) {
+      UTILITY_SLOTS.length = 0;
+      const rand = createSeededRandom(20261206);
+      let idCounter = 1;
+      const fmtId = (n) => 'UTL_' + String(n).padStart(4, '0');
+
+      function getDistrictAt(x, z) {
+        if (x < -200) return 'Q1';
+        if (x > 200) return 'Q3';
+        return 'Q2';
+      }
+
+      // Zones d'exclusion des passages piétons (4.0 m + marge 0.6 m)
+      const crosswalkZones = [];
+      for (let i = 0; i < ROADS_GRID.ns.length; i++) {
+        const nw = CITY_CONFIG.roadTypes[ROADS_GRID.ns[i].type].width;
+        for (let j = 0; j < ROADS_GRID.ew.length; j++) {
+          const ewW = CITY_CONFIG.roadTypes[ROADS_GRID.ew[j].type].width;
+          const cx = ROADS_GRID.ns[i].x;
+          const cz = ROADS_GRID.ew[j].z;
+          const cw = CITY_CONFIG.crosswalkWidth + 0.6;
+          if (j > 0) crosswalkZones.push({ x1: cx - nw / 2, x2: cx + nw / 2, z1: cz - ewW / 2 - cw, z2: cz - ewW / 2 });
+          if (j < ROADS_GRID.ew.length - 1) crosswalkZones.push({ x1: cx - nw / 2, x2: cx + nw / 2, z1: cz + ewW / 2, z2: cz + ewW / 2 + cw });
+          if (i > 0) crosswalkZones.push({ x1: cx - nw / 2 - cw, x2: cx - nw / 2, z1: cz - ewW / 2, z2: cz + ewW / 2 });
+          if (i < ROADS_GRID.ns.length - 1) crosswalkZones.push({ x1: cx + nw / 2, x2: cx + nw / 2 + cw, z1: cz - ewW / 2, z2: cz + ewW / 2 });
+        }
+      }
+
+      function overlapsBox(x, z, hw, hd, box) {
+        return (x - hw < box.x2 && x + hw > box.x1 && z - hd < box.z2 && z + hd > box.z1);
+      }
+
+      function isTooCloseToExisting(x, z, minDist, surface) {
+        for (let k = 0; k < UTILITY_SLOTS.length; k++) {
+          const s = UTILITY_SLOTS[k];
+          if (s.surface !== surface) continue;
+          if (Math.hypot(s.x - x, s.z - z) < minDist) return true;
+        }
+        return false;
+      }
+
+      function isNearBusPole(x, z, minDist) {
+        for (let k = 0; k < busStopsList.length; k++) {
+          if (Math.hypot(busStopsList[k].x - x, busStopsList[k].z - z) < minDist) return true;
+        }
+        return false;
+      }
+
+      function tryAddSlot(opts) {
+        const spec = UTILITY_TYPES[opts.type];
+        if (!spec) return false;
+        const w = opts.rotation === Math.PI / 2 || opts.rotation === -Math.PI / 2 ? spec.length : spec.width;
+        const d = opts.rotation === Math.PI / 2 || opts.rotation === -Math.PI / 2 ? spec.width : spec.length;
+        const hw = w / 2 + 0.15;
+        const hd = d / 2 + 0.15;
+
+        for (let i = 0; i < crosswalkZones.length; i++) {
+          if (overlapsBox(opts.x, opts.z, hw, hd, crosswalkZones[i])) return false;
+        }
+        if (isNearBusPole(opts.x, opts.z, 2.8)) return false;
+        if (isTooCloseToExisting(opts.x, opts.z, opts.minSpacing || 7.0, spec.surface)) return false;
+
+        UTILITY_SLOTS.push({
+          id: fmtId(idCounter++),
+          x: Number(opts.x.toFixed(3)),
+          y: opts.y,
+          z: Number(opts.z.toFixed(3)),
+          rotation: opts.rotation || 0,
+          shape: spec.shape,
+          width: spec.width,
+          length: spec.length,
+          diameter: spec.diameter || null,
+          depth: spec.depth,
+          type: opts.type,
+          districtId: opts.districtId,
+          roadId: opts.roadId || null,
+          blockId: opts.blockId || null,
+          surface: spec.surface
+        });
+        return true;
+      }
+
+      // 1. INSTALLATIONS SUR CHAUSSÉE (ROUTES)
+      ROAD_TRAFFIC_CONFIG.forEach(axis => {
+        const isNS = axis.orientation === 'NS';
+        const halfRoad = axis.profile.totalWidth / 2;
+        const drivingLanes = axis.profile.lanes.filter(l => l.type === 'driving');
+
+        axis.segments.forEach(seg => {
+          const segLen = seg.lengthWithClearance;
+          if (segLen < 35) return;
+          const midPos = (seg.start + seg.end) / 2;
+          const sx = isNS ? axis.axisCoord : midPos;
+          const sz = isNS ? midPos : axis.axisCoord;
+          const distId = getDistrictAt(sx, sz);
+
+          // A. Grilles d'évacuation des eaux pluviales en bordure de chaussée (près des carrefours + mi-tronçon)
+          const gutterOffset = halfRoad - 0.48;
+          const grateSides = [-1, 1];
+          const grateAnchors = [seg.rawStart + 7.0, seg.rawEnd - 7.0];
+          if (segLen > 125) grateAnchors.push(midPos + (rand() - 0.5) * 18.0);
+
+          grateAnchors.forEach((anchor, aIdx) => {
+            grateSides.forEach(side => {
+              // Varier naturellement selon le quartier pour éviter l'effet répétitif
+              const prob = distId === 'Q1' ? 0.78 : (distId === 'Q2' ? 0.62 : 0.45);
+              if (aIdx === 2 && rand() > 0.5) return;
+              if (rand() > prob) return;
+              const jitter = (rand() - 0.5) * 1.8;
+              const pos = anchor + jitter;
+              if (pos < seg.rawStart + 6.0 || pos > seg.rawEnd - 6.0) return;
+
+              const u = side * gutterOffset;
+              tryAddSlot({
+                type: 'storm_grate_rect',
+                x: isNS ? axis.axisCoord + u : pos,
+                y: 0.0,
+                z: isNS ? pos : axis.axisCoord + u,
+                rotation: isNS ? 0 : Math.PI / 2,
+                districtId: distId,
+                roadId: axis.id,
+                minSpacing: 14.0
+              });
+            });
+          });
+
+          // B. Plaques d'égout circulaires et regards techniques sur les voies (hors zone flèches/lignes d'arrêt)
+          const safeStart = seg.rawStart + 16.5;
+          const safeEnd = seg.rawEnd - 16.5;
+          if (safeEnd - safeStart < 15) return;
+
+          const countBase = distId === 'Q1'
+            ? (axis.type === 'AVENUE' ? 3 : 2)
+            : (distId === 'Q2' ? (axis.type === 'SMALL' ? 1 : 2) : (axis.type === 'SMALL' ? 1 : 1));
+
+          for (let k = 0; k < countBase; k++) {
+            const t = (k + 0.3 + rand() * 0.4) / countBase;
+            const pos = safeStart + t * (safeEnd - safeStart);
+            const lane = drivingLanes[Math.floor(rand() * drivingLanes.length)];
+            const laneCenter = (lane.min + lane.max) / 2;
+            const u = laneCenter + (rand() - 0.5) * Math.min(0.9, lane.width * 0.25);
+
+            const useHatch = (axis.type !== 'SMALL') && (
+              (distId === 'Q1' && rand() < 0.35) ||
+              (distId === 'Q2' && rand() < 0.22) ||
+              (distId === 'Q3' && rand() < 0.12)
+            );
+            const type = useHatch ? 'road_utility_hatch' : 'manhole_circular';
+            tryAddSlot({
+              type,
+              x: isNS ? axis.axisCoord + u : pos,
+              y: 0.0,
+              z: isNS ? pos : axis.axisCoord + u,
+              rotation: isNS ? 0 : Math.PI / 2,
+              districtId: distId,
+              roadId: axis.id,
+              minSpacing: 16.0
+            });
+          }
+        });
+      });
+
+      // 2. INSTALLATIONS SUR TROTTOIRS & BORDURES (DANS LES 3 QUARTIERS)
+      const curbH = CITY_CONFIG.curbHeight;
+      blocks.forEach(b => {
+        const distId = b.districtId;
+        const nW = b.zMinInner - b.zMinRoadEdge;
+        const sW = b.zMaxRoadEdge - b.zMaxInner;
+        const wW = b.xMinInner - b.xMinRoadEdge;
+        const eW = b.xMaxRoadEdge - b.xMaxInner;
+
+        const edges = [
+          { edge: 'N', fixed: b.zMinRoadEdge, swW: nW, minA: b.xMinRoadEdge, maxA: b.xMaxRoadEdge, dir: 1,  rot: Math.PI / 2 },
+          { edge: 'S', fixed: b.zMaxRoadEdge, swW: sW, minA: b.xMinRoadEdge, maxA: b.xMaxRoadEdge, dir: -1, rot: Math.PI / 2 },
+          { edge: 'W', fixed: b.xMinRoadEdge, swW: wW, minA: b.zMinRoadEdge, maxA: b.zMaxRoadEdge, dir: 1,  rot: 0 },
+          { edge: 'E', fixed: b.xMaxRoadEdge, swW: eW, minA: b.zMinRoadEdge, maxA: b.zMaxRoadEdge, dir: -1, rot: 0 }
+        ];
+
+        edges.forEach(ed => {
+          const span = ed.maxA - ed.minA;
+          if (span < 25) return;
+          const isNS = (ed.edge === 'W' || ed.edge === 'E');
+
+          // A. Avaloirs intégrés aux bordures (curb_inlet_drain) près des extrémités d'îlot (hors coins et passages piétons)
+          const inletProb = distId === 'Q1' ? 0.65 : (distId === 'Q2' ? 0.50 : 0.38);
+          [ed.minA + 8.5 + rand() * 3.0, ed.maxA - 8.5 - rand() * 3.0].forEach(pos => {
+            if (rand() > inletProb) return;
+            const offsetFromCurb = 0.21;
+            const x = isNS ? ed.fixed + ed.dir * offsetFromCurb : pos;
+            const z = isNS ? pos : ed.fixed + ed.dir * offsetFromCurb;
+            tryAddSlot({
+              type: 'curb_inlet_drain',
+              x, y: curbH, z,
+              rotation: ed.rot,
+              districtId: distId,
+              blockId: b.id,
+              minSpacing: 9.0
+            });
+          });
+
+          // B. Regards techniques, petites plaques d'accès et grilles de trottoir
+          const swCount = distId === 'Q1' ? 2 : (distId === 'Q2' ? 1 : (rand() < 0.75 ? 1 : 0));
+          for (let k = 0; k < swCount; k++) {
+            const margin = 10.0;
+            if (span <= margin * 2) continue;
+            const t = (k + 0.25 + rand() * 0.5) / swCount;
+            const pos = ed.minA + margin + t * (span - margin * 2);
+            const lateral = ed.swW * (0.42 + (rand() - 0.5) * 0.16);
+            const x = isNS ? ed.fixed + ed.dir * lateral : pos;
+            const z = isNS ? pos : ed.fixed + ed.dir * lateral;
+
+            const r = rand();
+            let type = 'sidewalk_access_small';
+            if (distId === 'Q1') {
+              type = r < 0.45 ? 'sidewalk_manhole_rect' : (r < 0.75 ? 'sidewalk_access_small' : 'sidewalk_drain_grate');
+            } else if (distId === 'Q2') {
+              type = r < 0.30 ? 'sidewalk_manhole_rect' : (r < 0.72 ? 'sidewalk_access_small' : 'sidewalk_drain_grate');
+            } else {
+              type = r < 0.65 ? 'sidewalk_access_small' : 'sidewalk_drain_grate';
+            }
+
+            tryAddSlot({
+              type,
+              x, y: curbH, z,
+              rotation: ed.rot,
+              districtId: distId,
+              blockId: b.id,
+              minSpacing: 8.0
+            });
+          }
+        });
+      });
+
+      return UTILITY_SLOTS;
+    }
+
+    window.UTILITY_TYPES = UTILITY_TYPES;
+    window.UTILITY_SLOTS = UTILITY_SLOTS;
+
+        // =========================================================================
     // 2. GÉNÉRATION DES 60 ÎLOTS ET DE LEURS PARCELLES CONTIGUËS
     // =========================================================================
     function generateFullCity() {
@@ -503,7 +1396,7 @@
     scene.background = new THREE.Color(0x0f172a);
     scene.fog = new THREE.Fog(0x0f172a, 1500, 3400);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 5, 3800);
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 4500);
     camera.position.set(0, 900, 900);
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -511,6 +1404,515 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     container.appendChild(renderer.domElement);
 
+    // =========================================================================
+    // 4A. GESTIONNAIRE CENTRALISÉ DES MATÉRIAUX & TEXTURES
+    // =========================================================================
+    const CITY_MATERIALS = (() => {
+      const textureLoader = new THREE.TextureLoader();
+      if (typeof textureLoader.setCrossOrigin === 'function') {
+        textureLoader.setCrossOrigin('anonymous');
+      }
+      const baseTextureCache = new Map();
+      const textureCache = new Map();
+      const materials = {};
+      const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 1);
+
+      function configureTexture(tex, cfg, mapType, isNonRepeating) {
+        if (!tex) return null;
+        if (isNonRepeating) {
+          tex.wrapS = THREE.ClampToEdgeWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+          tex.repeat.set(1, 1);
+          tex.rotation = 0;
+        } else {
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.RepeatWrapping;
+          const sx = (cfg.uvScale && cfg.uvScale.x) ? cfg.uvScale.x : 1;
+          const sy = (cfg.uvScale && cfg.uvScale.y) ? cfg.uvScale.y : 1;
+          tex.repeat.set(1 / sx, 1 / sy);
+          tex.rotation = cfg.uvRotation || 0;
+        }
+        tex.center.set(0.5, 0.5);
+        tex.anisotropy = maxAnisotropy;
+        tex.generateMipmaps = true;
+        tex.minFilter = THREE.LinearMipmapLinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.encoding = (mapType === 'map') ? THREE.sRGBEncoding : THREE.LinearEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function loadTextureCached(url, cfg, mapType, isNonRepeating) {
+        if (!url) return null;
+        const cacheKey = `${url}::${mapType}::${cfg.uvScale?.x || 1}x${cfg.uvScale?.y || 1}::${cfg.uvRotation || 0}::${isNonRepeating ? 1 : 0}`;
+        if (textureCache.has(cacheKey)) return textureCache.get(cacheKey);
+
+        let entry = baseTextureCache.get(url);
+        let tex;
+        if (!entry) {
+          const clones = [];
+          const baseTex = textureLoader.load(url, (loadedTex) => {
+            loadedTex.needsUpdate = true;
+            clones.forEach(c => { c.needsUpdate = true; });
+          });
+          entry = { baseTex, clones, usedDirect: false };
+          baseTextureCache.set(url, entry);
+        }
+
+        if (!entry.usedDirect) {
+          entry.usedDirect = true;
+          tex = entry.baseTex;
+        } else {
+          tex = entry.baseTex.clone();
+          entry.clones.push(tex);
+        }
+
+        configureTexture(tex, cfg, mapType, isNonRepeating);
+        textureCache.set(cacheKey, tex);
+        return tex;
+      }
+
+      // Texture mate granuleuse d'origine pour les passages piétons (conservée à l'identique)
+      function createDefaultCrosswalkTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(64, 64);
+        for (let k = 0; k < img.data.length; k += 4) {
+          const grain = (Math.random() - 0.5) * 20;
+          img.data[k]     = Math.min(255, Math.max(0, 238 + grain));
+          img.data[k + 1] = Math.min(255, Math.max(0, 235 + grain));
+          img.data[k + 2] = Math.min(255, Math.max(0, 224 + grain));
+          img.data[k + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+
+      // Générateur de flèches directionnelles PNG transparentes par défaut (128×256, léger pour mobile)
+      function createDefaultArrowTexture(arrowType) {
+        const W = 128;
+        const H = 256;
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, W, H);
+
+        ctx.fillStyle = '#f1f5f9';
+        ctx.strokeStyle = '#f1f5f9';
+        ctx.lineCap = 'butt';
+        ctx.lineJoin = 'miter';
+
+        function drawArrowHead(tipX, tipY, dirX, dirY, len, halfW) {
+          const norm = Math.hypot(dirX, dirY) || 1;
+          const ux = dirX / norm;
+          const uy = dirY / norm;
+          const px = -uy;
+          const py = ux;
+          const baseX = tipX - ux * len;
+          const baseY = tipY - uy * len;
+          ctx.beginPath();
+          ctx.moveTo(tipX, tipY);
+          ctx.lineTo(baseX + px * halfW, baseY + py * halfW);
+          ctx.lineTo(baseX - px * halfW, baseY - py * halfW);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        const cx = W / 2;
+        const stemW = 18;
+
+        if (arrowType === 'straight') {
+          ctx.fillRect(cx - stemW / 2, 68, stemW, 170);
+          drawArrowHead(cx, 18, 0, -1, 56, 30);
+        } else if (arrowType === 'left') {
+          ctx.beginPath();
+          ctx.lineWidth = stemW;
+          ctx.moveTo(cx + 12, 236);
+          ctx.lineTo(cx + 12, 130);
+          ctx.quadraticCurveTo(cx + 12, 82, cx - 22, 82);
+          ctx.lineTo(42, 82);
+          ctx.stroke();
+          drawArrowHead(10, 82, -1, 0, 40, 26);
+        } else if (arrowType === 'right') {
+          ctx.beginPath();
+          ctx.lineWidth = stemW;
+          ctx.moveTo(cx - 12, 236);
+          ctx.lineTo(cx - 12, 130);
+          ctx.quadraticCurveTo(cx - 12, 82, cx + 22, 82);
+          ctx.lineTo(W - 42, 82);
+          ctx.stroke();
+          drawArrowHead(W - 10, 82, 1, 0, 40, 26);
+        } else if (arrowType === 'straight_left') {
+          ctx.fillRect(cx + 10 - stemW / 2, 68, stemW, 170);
+          drawArrowHead(cx + 10, 18, 0, -1, 52, 26);
+          ctx.beginPath();
+          ctx.lineWidth = 15;
+          ctx.moveTo(cx + 10, 178);
+          ctx.quadraticCurveTo(cx + 10, 128, cx - 18, 128);
+          ctx.lineTo(36, 128);
+          ctx.stroke();
+          drawArrowHead(8, 128, -1, 0, 34, 22);
+        } else if (arrowType === 'straight_right') {
+          ctx.fillRect(cx - 10 - stemW / 2, 68, stemW, 170);
+          drawArrowHead(cx - 10, 18, 0, -1, 52, 26);
+          ctx.beginPath();
+          ctx.lineWidth = 15;
+          ctx.moveTo(cx - 10, 178);
+          ctx.quadraticCurveTo(cx - 10, 128, cx + 18, 128);
+          ctx.lineTo(W - 36, 128);
+          ctx.stroke();
+          drawArrowHead(W - 8, 128, 1, 0, 34, 22);
+        } else if (arrowType === 'left_right') {
+          ctx.fillRect(cx - stemW / 2, 118, stemW, 120);
+          ctx.beginPath();
+          ctx.lineWidth = 15;
+          ctx.moveTo(cx, 148);
+          ctx.quadraticCurveTo(cx, 100, cx - 22, 100);
+          ctx.lineTo(36, 100);
+          ctx.stroke();
+          drawArrowHead(8, 100, -1, 0, 34, 22);
+          ctx.beginPath();
+          ctx.moveTo(cx, 148);
+          ctx.quadraticCurveTo(cx, 100, cx + 22, 100);
+          ctx.lineTo(W - 36, 100);
+          ctx.stroke();
+          drawArrowHead(W - 8, 100, 1, 0, 34, 22);
+        } else if (arrowType === 'all') {
+          ctx.fillRect(cx - 8, 68, 16, 170);
+          drawArrowHead(cx, 18, 0, -1, 50, 24);
+          ctx.beginPath();
+          ctx.lineWidth = 14;
+          ctx.moveTo(cx, 172);
+          ctx.quadraticCurveTo(cx, 124, cx - 20, 124);
+          ctx.lineTo(34, 124);
+          ctx.stroke();
+          drawArrowHead(8, 124, -1, 0, 32, 20);
+          ctx.beginPath();
+          ctx.moveTo(cx, 172);
+          ctx.quadraticCurveTo(cx, 124, cx + 20, 124);
+          ctx.lineTo(W - 34, 124);
+          ctx.stroke();
+          drawArrowHead(W - 8, 124, 1, 0, 32, 20);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.ClampToEdgeWrapping;
+        tex.wrapT = THREE.ClampToEdgeWrapping;
+        tex.anisotropy = maxAnisotropy;
+        tex.encoding = THREE.sRGBEncoding;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      function createMaterialFromConfig(key, cfg) {
+        const isArrow = cfg.category === 'directional_arrow';
+        const matParams = {
+          color: cfg.color,
+          roughness: cfg.roughness !== undefined ? cfg.roughness : 0.9,
+          metalness: cfg.metalness !== undefined ? cfg.metalness : 0.0,
+          transparent: Boolean(cfg.transparent),
+          alphaTest: cfg.alphaTest !== undefined ? cfg.alphaTest : 0.0,
+          depthWrite: cfg.depthWrite !== undefined ? cfg.depthWrite : true,
+          polygonOffset: Boolean(cfg.polygonOffset),
+          polygonOffsetFactor: cfg.polygonOffsetFactor || 0,
+          polygonOffsetUnits: cfg.polygonOffsetUnits || 0
+        };
+
+        if (cfg.normalScale) {
+          matParams.normalScale = new THREE.Vector2(cfg.normalScale.x, cfg.normalScale.y);
+        }
+        if (cfg.aoMapIntensity !== undefined) {
+          matParams.aoMapIntensity = cfg.aoMapIntensity;
+        }
+
+        if (cfg.maps) {
+          if (cfg.maps.map) {
+            matParams.map = loadTextureCached(cfg.maps.map, cfg, 'map', isArrow);
+          } else if (key === 'marking_crosswalk') {
+            matParams.map = createDefaultCrosswalkTexture();
+          } else if (isArrow && cfg.arrowType) {
+            matParams.map = createDefaultArrowTexture(cfg.arrowType);
+          }
+          if (cfg.maps.normalMap) matParams.normalMap = loadTextureCached(cfg.maps.normalMap, cfg, 'normalMap', isArrow);
+          if (cfg.maps.roughnessMap) matParams.roughnessMap = loadTextureCached(cfg.maps.roughnessMap, cfg, 'roughnessMap', isArrow);
+          if (cfg.maps.aoMap) matParams.aoMap = loadTextureCached(cfg.maps.aoMap, cfg, 'aoMap', isArrow);
+        }
+
+        const mat = new THREE.MeshStandardMaterial(matParams);
+        mat.userData = { registryKey: key, category: cfg.category, label: cfg.label };
+        return mat;
+      }
+
+      // Instanciation initiale de tous les matériaux indépendants
+      Object.keys(TEXTURE_REGISTRY).forEach(key => {
+        materials[key] = createMaterialFromConfig(key, TEXTURE_REGISTRY[key]);
+      });
+
+      return {
+        registry: TEXTURE_REGISTRY,
+        materials,
+        getMaterial(key) {
+          return materials[key] || null;
+        },
+        setTexture(key, mapType, urlOrTexture, options = {}) {
+          const cfg = TEXTURE_REGISTRY[key];
+          const mat = materials[key];
+          if (!cfg || !mat) return false;
+          const isArrow = cfg.category === 'directional_arrow';
+          if (options.uvScale) cfg.uvScale = { ...cfg.uvScale, ...options.uvScale };
+          if (options.uvRotation !== undefined) cfg.uvRotation = options.uvRotation;
+          if (options.color !== undefined) mat.color.setHex(options.color);
+
+          let tex = null;
+          if (typeof urlOrTexture === 'string') {
+            cfg.maps[mapType] = urlOrTexture;
+            tex = loadTextureCached(urlOrTexture, cfg, mapType, isArrow);
+          } else if (urlOrTexture && urlOrTexture.isTexture) {
+            tex = configureTexture(urlOrTexture, cfg, mapType, isArrow);
+          } else {
+            cfg.maps[mapType] = null;
+          }
+
+          mat[mapType] = tex;
+          if (mapType === 'map' && !tex && isArrow && cfg.arrowType) {
+            mat.map = createDefaultArrowTexture(cfg.arrowType);
+          }
+          if (mapType === 'map' && !tex && key === 'marking_crosswalk') {
+            mat.map = createDefaultCrosswalkTexture();
+          }
+          mat.needsUpdate = true;
+          return true;
+        },
+        updateTransform(key, { uvScale, uvRotation, normalScale, aoMapIntensity } = {}) {
+          const cfg = TEXTURE_REGISTRY[key];
+          const mat = materials[key];
+          if (!cfg || !mat) return false;
+          if (uvScale) cfg.uvScale = { ...cfg.uvScale, ...uvScale };
+          if (uvRotation !== undefined) cfg.uvRotation = uvRotation;
+          if (normalScale && mat.normalScale) mat.normalScale.set(normalScale.x, normalScale.y);
+          if (aoMapIntensity !== undefined) mat.aoMapIntensity = aoMapIntensity;
+
+          const isArrow = cfg.category === 'directional_arrow';
+          ['map', 'normalMap', 'roughnessMap', 'aoMap'].forEach(mType => {
+            if (mat[mType]) configureTexture(mat[mType], cfg, mType, isArrow);
+          });
+          mat.needsUpdate = true;
+          return true;
+        },
+        list() {
+          return Object.keys(TEXTURE_REGISTRY).map(k => ({
+            key: k,
+            label: TEXTURE_REGISTRY[k].label,
+            category: TEXTURE_REGISTRY[k].category,
+            uvScale: TEXTURE_REGISTRY[k].uvScale,
+            maps: { ...TEXTURE_REGISTRY[k].maps }
+          }));
+        }
+      };
+    })();
+
+    window.TEXTURE_REGISTRY = TEXTURE_REGISTRY;
+    window.CITY_MATERIALS = CITY_MATERIALS;
+
+    // Utilitaires de géométrie métrique sans étirement UV (optimisé mobile : 1 draw call par matériau)
+    function createMetricQuadBufferGeometry(rects, yPos) {
+      const count = rects.length;
+      const positions = new Float32Array(count * 4 * 3);
+      const normals = new Float32Array(count * 4 * 3);
+      const uvs = new Float32Array(count * 4 * 2);
+      const indices = new Uint32Array(count * 6);
+
+      for (let i = 0; i < count; i++) {
+        const r = rects[i];
+        const hw = r.w / 2;
+        const hd = r.d / 2;
+        const x1 = r.x - hw, x2 = r.x + hw;
+        const z1 = r.z - hd, z2 = r.z + hd;
+        const vBase = i * 4;
+        const pOff = vBase * 3;
+        const uOff = vBase * 2;
+        const iOff = i * 6;
+
+        positions[pOff + 0]  = x1; positions[pOff + 1]  = yPos; positions[pOff + 2]  = z1;
+        positions[pOff + 3]  = x2; positions[pOff + 4]  = yPos; positions[pOff + 5]  = z1;
+        positions[pOff + 6]  = x2; positions[pOff + 7]  = yPos; positions[pOff + 8]  = z2;
+        positions[pOff + 9]  = x1; positions[pOff + 10] = yPos; positions[pOff + 11] = z2;
+
+        for (let k = 0; k < 4; k++) {
+          normals[pOff + k * 3 + 0] = 0;
+          normals[pOff + k * 3 + 1] = 1;
+          normals[pOff + k * 3 + 2] = 0;
+        }
+
+        // UV en mètres monde : aucune déformation ni étirement quelle que soit la taille du tronçon
+        uvs[uOff + 0] = x1; uvs[uOff + 1] = z1;
+        uvs[uOff + 2] = x2; uvs[uOff + 3] = z1;
+        uvs[uOff + 4] = x2; uvs[uOff + 5] = z2;
+        uvs[uOff + 6] = x1; uvs[uOff + 7] = z2;
+
+        indices[iOff + 0] = vBase + 0;
+        indices[iOff + 1] = vBase + 2;
+        indices[iOff + 2] = vBase + 1;
+        indices[iOff + 3] = vBase + 0;
+        indices[iOff + 4] = vBase + 3;
+        indices[iOff + 5] = vBase + 2;
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geo.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+      geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+      geo.setAttribute('uv2', new THREE.BufferAttribute(uvs, 2)); // Prise en charge aoMap
+      geo.setIndex(new THREE.BufferAttribute(indices, 1));
+      return geo;
+    }
+
+    // Soustraction 2D exacte de rectangles pour découper des réservations réelles dans les surfaces
+    function subtractRects2D(baseRect, holeRects) {
+      let pieces = [baseRect];
+      for (let hIdx = 0; hIdx < holeRects.length; hIdx++) {
+        const h = holeRects[hIdx];
+        const nextPieces = [];
+        for (let pIdx = 0; pIdx < pieces.length; pIdx++) {
+          const p = pieces[pIdx];
+          const ox1 = Math.max(p.x1, h.x1);
+          const ox2 = Math.min(p.x2, h.x2);
+          const oz1 = Math.max(p.z1, h.z1);
+          const oz2 = Math.min(p.z2, h.z2);
+          if (ox2 <= ox1 + 1e-6 || oz2 <= oz1 + 1e-6) {
+            nextPieces.push(p);
+            continue;
+          }
+          if (ox1 > p.x1 + 1e-6) nextPieces.push({ x1: p.x1, x2: ox1, z1: p.z1, z2: p.z2 });
+          if (p.x2 > ox2 + 1e-6) nextPieces.push({ x1: ox2, x2: p.x2, z1: p.z1, z2: p.z2 });
+          if (oz1 > p.z1 + 1e-6) nextPieces.push({ x1: ox1, x2: ox2, z1: p.z1, z2: oz1 });
+          if (p.z2 > oz2 + 1e-6) nextPieces.push({ x1: ox1, x2: ox2, z1: oz2, z2: p.z2 });
+        }
+        pieces = nextPieces;
+      }
+      return pieces;
+    }
+
+    // Géométrie métrique avec ouvertures réelles (rectangulaires et circulaires) + UVs monde sans étirement
+    function createMetricQuadWithHolesGeometry(rects, yPos, slots) {
+      const posArr = [];
+      const normArr = [];
+      const uvArr = [];
+      const idxArr = [];
+      let vCursor = 0;
+
+      function pushTriXZ(x1, z1, x2, z2, x3, z3) {
+        const crossY = (z2 - z1) * (x3 - x1) - (x2 - x1) * (z3 - z1);
+        if (crossY < 0) {
+          const tx = x2, tz = z2;
+          x2 = x3; z2 = z3;
+          x3 = tx; z3 = tz;
+        }
+        const base = vCursor;
+        posArr.push(x1, yPos, z1, x2, yPos, z2, x3, yPos, z3);
+        normArr.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+        uvArr.push(x1, z1, x2, z2, x3, z3);
+        idxArr.push(base, base + 1, base + 2);
+        vCursor += 3;
+      }
+
+      function pushRectXZ(x1, x2, z1, z2) {
+        const base = vCursor;
+        posArr.push(
+          x1, yPos, z1,
+          x2, yPos, z1,
+          x2, yPos, z2,
+          x1, yPos, z2
+        );
+        for (let k = 0; k < 4; k++) normArr.push(0, 1, 0);
+        uvArr.push(x1, z1, x2, z1, x2, z2, x1, z2);
+        idxArr.push(base, base + 2, base + 1, base, base + 3, base + 2);
+        vCursor += 4;
+      }
+
+      const CIRCLE_SEG = 12;
+
+      for (let i = 0; i < rects.length; i++) {
+        const r = rects[i];
+        const rx1 = r.x - r.w / 2, rx2 = r.x + r.w / 2;
+        const rz1 = r.z - r.d / 2, rz2 = r.z + r.d / 2;
+
+        const overlappingHoles = [];
+        const circularHoles = [];
+
+        for (let sIdx = 0; sIdx < slots.length; sIdx++) {
+          const s = slots[sIdx];
+          const sw = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.length : s.width;
+          const sd = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.width : s.length;
+          const hx1 = s.x - sw / 2, hx2 = s.x + sw / 2;
+          const hz1 = s.z - sd / 2, hz2 = s.z + sd / 2;
+          if (hx2 > rx1 + 1e-4 && hx1 < rx2 - 1e-4 && hz2 > rz1 + 1e-4 && hz1 < rz2 - 1e-4) {
+            const clamped = {
+              x1: Math.max(rx1, hx1),
+              x2: Math.min(rx2, hx2),
+              z1: Math.max(rz1, hz1),
+              z2: Math.min(rz2, hz2)
+            };
+            overlappingHoles.push(clamped);
+            if (s.shape === 'circle' && hx1 >= rx1 - 1e-4 && hx2 <= rx2 + 1e-4 && hz1 >= rz1 - 1e-4 && hz2 <= rz2 + 1e-4) {
+              circularHoles.push({ cx: s.x, cz: s.z, radius: (s.diameter || s.width) / 2 });
+            }
+          }
+        }
+
+        if (overlappingHoles.length === 0) {
+          pushRectXZ(rx1, rx2, rz1, rz2);
+          continue;
+        }
+
+        const subRects = subtractRects2D({ x1: rx1, x2: rx2, z1: rz1, z2: rz2 }, overlappingHoles);
+        for (let k = 0; k < subRects.length; k++) {
+          const sr = subRects[k];
+          pushRectXZ(sr.x1, sr.x2, sr.z1, sr.z2);
+        }
+
+        // Remplissage des 4 coins entre le carré englobant et le trou circulaire réel
+        for (let cIdx = 0; cIdx < circularHoles.length; cIdx++) {
+          const ch = circularHoles[cIdx];
+          const cr = ch.radius;
+          const pts = [];
+          for (let k = 0; k <= CIRCLE_SEG; k++) {
+            const ang = (k / CIRCLE_SEG) * Math.PI * 2;
+            pts.push({ x: ch.cx + cr * Math.cos(ang), z: ch.cz + cr * Math.sin(ang) });
+          }
+          const corners = [
+            { x: ch.cx + cr, z: ch.cz + cr, startK: 0 },
+            { x: ch.cx - cr, z: ch.cz + cr, startK: 3 },
+            { x: ch.cx - cr, z: ch.cz - cr, startK: 6 },
+            { x: ch.cx + cr, z: ch.cz - cr, startK: 9 }
+          ];
+          corners.forEach(c => {
+            for (let step = 0; step < 3; step++) {
+              const pA = pts[c.startK + step];
+              const pB = pts[c.startK + step + 1];
+              pushTriXZ(c.x, c.z, pA.x, pA.z, pB.x, pB.z);
+            }
+          });
+        }
+      }
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(normArr, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvArr, 2));
+      geo.setAttribute('uv2', new THREE.Float32BufferAttribute(uvArr, 2));
+      geo.setIndex(idxArr);
+      return geo;
+    }
+
+    let navMode = 'orbit'; // 'orbit' ou 'pan'
     const controls = (() => {
       const target = new THREE.Vector3(0, 0, 0);
       const spherical = new THREE.Spherical();
@@ -524,37 +1926,45 @@
         spherical.setFromVector3(offset);
       }
       function update() {
-        spherical.phi = Math.max(0.03, Math.min(Math.PI / 2 - 0.03, spherical.phi));
-        spherical.radius = Math.max(40, Math.min(2400, spherical.radius));
+        spherical.phi = Math.max(0.03, Math.min(Math.PI / 2 - 0.02, spherical.phi));
+        spherical.radius = Math.max(3, Math.min(3500, spherical.radius));
         offset.setFromSpherical(spherical);
         camera.position.copy(target).add(offset);
         camera.lookAt(target);
       }
 
+      function panBy(dx, dy) {
+        const panSpeed = Math.max(0.05, spherical.radius * 0.0014);
+        const forward = new THREE.Vector3();
+        camera.getWorldDirection(forward);
+        forward.y = 0;
+        if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
+        forward.normalize();
+        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+        target.addScaledVector(right, -dx * panSpeed);
+        target.addScaledVector(forward, dy * panSpeed);
+      }
+
       const dom = renderer.domElement;
+      dom.style.touchAction = 'none';
       dom.addEventListener('contextmenu', e => e.preventDefault());
       dom.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' && !e.isPrimary) return;
         isDragging = true;
-        isPanning = (e.button === 2 || e.shiftKey);
+        isPanning = (e.button === 2 || e.shiftKey || navMode === 'pan');
         prevX = e.clientX;
         prevY = e.clientY;
         syncFromCamera();
       });
       window.addEventListener('pointermove', e => {
         if (!isDragging) return;
+        if (e.pointerType === 'touch' && !e.isPrimary) return;
         const dx = e.clientX - prevX;
         const dy = e.clientY - prevY;
         prevX = e.clientX;
         prevY = e.clientY;
         if (isPanning) {
-          const panSpeed = spherical.radius * 0.0012;
-          const forward = new THREE.Vector3();
-          camera.getWorldDirection(forward);
-          forward.y = 0;
-          forward.normalize();
-          const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-          target.addScaledVector(right, -dx * panSpeed);
-          target.addScaledVector(forward, dy * panSpeed);
+          panBy(dx, dy);
         } else {
           spherical.theta -= dx * 0.006;
           spherical.phi -= dy * 0.006;
@@ -565,35 +1975,51 @@
       dom.addEventListener('wheel', e => {
         e.preventDefault();
         syncFromCamera();
-        spherical.radius *= e.deltaY > 0 ? 1.1 : 0.9;
+        const zoomFactor = e.deltaY > 0 ? 1.12 : 0.89;
+        spherical.radius *= zoomFactor;
         update();
       }, { passive: false });
 
       let lastPinchDist = null;
+      let lastPinchMid = null;
       dom.addEventListener('touchstart', e => {
         if (e.touches.length === 2) {
           isDragging = false;
-          lastPinchDist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          lastPinchDist = Math.hypot(dx, dy);
+          lastPinchMid = {
+            x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+            y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+          };
           syncFromCamera();
         }
       }, { passive: true });
       dom.addEventListener('touchmove', e => {
         if (e.touches.length === 2 && lastPinchDist !== null) {
-          const dist = Math.hypot(
-            e.touches[0].clientX - e.touches[1].clientX,
-            e.touches[0].clientY - e.touches[1].clientY
-          );
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          const mid = {
+            x: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+            y: (e.touches[0].clientY + e.touches[1].clientY) / 2
+          };
           if (dist > 0) {
             spherical.radius *= (lastPinchDist / dist);
             lastPinchDist = dist;
-            update();
           }
+          if (lastPinchMid) {
+            panBy(mid.x - lastPinchMid.x, mid.y - lastPinchMid.y);
+            lastPinchMid = mid;
+          }
+          update();
         }
-      }, { passive: true });
-      dom.addEventListener('touchend', () => { lastPinchDist = null; });
+      }, { passive: false });
+      dom.addEventListener('touchend', () => {
+        lastPinchDist = null;
+        lastPinchMid = null;
+      });
 
       syncFromCamera();
       update();
@@ -619,27 +2045,54 @@
     const { blocks, parcels } = generateFullCity();
     const checks = validateCityPlan(blocks, parcels);
 
-    // 1. Véritables routes distinctes sans chevauchement aux intersections (InstancedMesh)
+    // 1. Véritables routes distinctes sans chevauchement aux intersections + variantes d'asphalte + marquages
     (function buildRoads() {
-      // Sol de fond neutre (sous les îlots et hors chaussée)
-      const baseGround = new THREE.Mesh(
-        new THREE.PlaneGeometry(CITY_CONFIG.sizeX, CITY_CONFIG.sizeZ),
-        new THREE.MeshLambertMaterial({ color: 0x0b1120 })
-      );
-      baseGround.rotation.x = -Math.PI / 2;
+      // Sol de fond neutre (sous les îlots et hors chaussée) avec UVs métriques
+      const baseGeo = new THREE.PlaneGeometry(CITY_CONFIG.sizeX, CITY_CONFIG.sizeZ);
+      baseGeo.rotateX(-Math.PI / 2);
+      const baseUv = baseGeo.attributes.uv;
+      for (let k = 0; k < baseUv.count; k++) {
+        baseUv.setXY(k, baseUv.getX(k) * CITY_CONFIG.sizeX, baseUv.getY(k) * CITY_CONFIG.sizeZ);
+      }
+      baseGeo.setAttribute('uv2', baseUv.clone());
+      const baseGround = new THREE.Mesh(baseGeo, CITY_MATERIALS.getMaterial('ground_base'));
       baseGround.position.y = -0.04;
       roadsGroup.add(baseGround);
 
       const ns = ROADS_GRID.ns;
       const ew = ROADS_GRID.ew;
-      const roadParts = [];
+      const roadPartsByVariant = {
+        asphalt_avenue: [],
+        asphalt_secondary: [],
+        asphalt_small: [],
+        asphalt_intersection: [],
+        asphalt_worn: [],
+        asphalt_cracked: [],
+        asphalt_patched: []
+      };
+
+      function pickSegmentAsphaltVariant(roadType, segIndex, axisIndex) {
+        // Assignation déterministe de variantes (usée, fissurée, réparée) tout en gardant le rendu neutre par défaut
+        if (roadType === 'AVENUE') {
+          if ((segIndex + axisIndex) % 7 === 0) return 'asphalt_worn';
+          return 'asphalt_avenue';
+        }
+        if (roadType === 'SECONDARY') {
+          if ((segIndex + axisIndex) % 11 === 0) return 'asphalt_cracked';
+          if ((segIndex + axisIndex) % 13 === 0) return 'asphalt_patched';
+          return 'asphalt_secondary';
+        }
+        if ((segIndex + axisIndex) % 9 === 0) return 'asphalt_cracked';
+        if ((segIndex + axisIndex) % 10 === 0) return 'asphalt_patched';
+        return 'asphalt_small';
+      }
 
       // Intersections exactes (nsRoad.width × ewRoad.width)
       for (let i = 0; i < ns.length; i++) {
         const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
         for (let j = 0; j < ew.length; j++) {
           const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
-          roadParts.push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
+          roadPartsByVariant.asphalt_intersection.push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
         }
       }
 
@@ -650,7 +2103,8 @@
           const z1 = ew[j].z + CITY_CONFIG.roadTypes[ew[j].type].width / 2;
           const z2 = ew[j + 1].z - CITY_CONFIG.roadTypes[ew[j + 1].type].width / 2;
           if (z2 > z1) {
-            roadParts.push({ x: ns[i].x, z: (z1 + z2) / 2, w: nw, d: z2 - z1 });
+            const variant = pickSegmentAsphaltVariant(ns[i].type, j, i);
+            roadPartsByVariant[variant].push({ x: ns[i].x, z: (z1 + z2) / 2, w: nw, d: z2 - z1 });
           }
         }
       }
@@ -662,86 +2116,442 @@
           const x1 = ns[i].x + CITY_CONFIG.roadTypes[ns[i].type].width / 2;
           const x2 = ns[i + 1].x - CITY_CONFIG.roadTypes[ns[i + 1].type].width / 2;
           if (x2 > x1) {
-            roadParts.push({ x: (x1 + x2) / 2, z: ew[j].z, w: x2 - x1, d: ewW });
+            const variant = pickSegmentAsphaltVariant(ew[j].type, i, j + 20);
+            roadPartsByVariant[variant].push({ x: (x1 + x2) / 2, z: ew[j].z, w: x2 - x1, d: ewW });
           }
         }
       }
 
-      const roadGeo = new THREE.PlaneGeometry(1, 1);
-      roadGeo.rotateX(-Math.PI / 2);
-      const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
-      const roadInst = new THREE.InstancedMesh(roadGeo, roadMat, roadParts.length);
-      const dummy = new THREE.Object3D();
-      roadParts.forEach((p, idx) => {
-        dummy.position.set(p.x, 0, p.z);
-        dummy.scale.set(p.w, 1, p.d);
-        dummy.updateMatrix();
-        roadInst.setMatrixAt(idx, dummy.matrix);
-      });
-      roadInst.instanceMatrix.needsUpdate = true;
-      roadsGroup.add(roadInst);
+      // Les géométries de routes seront découpées juste après la génération des emplacements techniques
 
-      // Lignes axiales légères uniquement sur les Grandes Avenues (24 m)
-      const aveLineMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
-      ns.filter(r => r.type === 'AVENUE').forEach(r => {
-        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.45, CITY_CONFIG.sizeZ), aveLineMat);
-        line.rotation.x = -Math.PI / 2;
-        line.position.set(r.x, 0.015, 0);
-        roadsGroup.add(line);
-      });
-      ew.filter(r => r.type === 'AVENUE').forEach(r => {
-        const line = new THREE.Mesh(new THREE.PlaneGeometry(CITY_CONFIG.sizeX, 0.45), aveLineMat);
-        line.rotation.x = -Math.PI / 2;
-        line.position.set(0, 0.015, r.z);
-        roadsGroup.add(line);
-      });
-    })();
+      // Marquages routiers générés depuis ROAD_TRAFFIC_CONFIG (sans recouvrir les passages piétons)
+      const yellowLines = [];
+      const whiteSolidLines = [];
+      const whiteDashedLines = [];
+      const parkingLines = [];
+      const busStrips = [];
+      const stopLines = [];
+      const arrowsByType = {
+        straight: [],
+        left: [],
+        right: [],
+        straight_left: [],
+        straight_right: [],
+        left_right: [],
+        all: []
+      };
 
-    // 2. Passages piétons définitifs style américain « Ladder Crosswalk » (InstancedMesh + texture mate granuleuse)
-    (function buildCrosswalks() {
-      // Texture légère réutilisable de peinture routière blanc cassé mate et granuleuse (optimisée iPhone Safari)
-      function createRoadPaintTexture() {
-        const c = document.createElement('canvas');
-        c.width = 64;
-        c.height = 64;
-        const ctx = c.getContext('2d');
-        const img = ctx.createImageData(64, 64);
-        for (let k = 0; k < img.data.length; k += 4) {
-          const grain = (Math.random() - 0.5) * 20;
-          img.data[k]     = Math.min(255, Math.max(0, 238 + grain));
-          img.data[k + 1] = Math.min(255, Math.max(0, 235 + grain));
-          img.data[k + 2] = Math.min(255, Math.max(0, 224 + grain));
-          img.data[k + 3] = 255;
+      function pushMark(arr, isNS, axisCoord, u, segStart, segEnd, width) {
+        const len = segEnd - segStart;
+        if (len <= 0.5) return;
+        const mid = (segStart + segEnd) / 2;
+        if (isNS) {
+          arr.push({ x: axisCoord + u, z: mid, w: width, d: len });
+        } else {
+          arr.push({ x: mid, z: axisCoord + u, w: len, d: width });
         }
-        ctx.putImageData(img, 0, 0);
-        const tex = new THREE.CanvasTexture(c);
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-        return tex;
       }
 
+      // Réseau d'arrêts de bus diversifié façon Manhattan
+      const busStopsList = [];
+      const usedStopZones = [];
+
+      function getDistrictAt(x, z) {
+        if (x < -200) return 'Q1';
+        if (x > 200) return 'Q3';
+        return 'Q2';
+      }
+
+      function getBusStopZone(axis, seg, segIdx, lane) {
+        if (axis.type === 'SMALL') return null;
+        if (Math.abs(axis.axisCoord) >= 590) return null;
+        if (seg.lengthWithClearance < 40) return null;
+
+        const segMid = (seg.start + seg.end) / 2;
+        const sampleX = axis.orientation === 'NS' ? axis.axisCoord : segMid;
+        const sampleZ = axis.orientation === 'NS' ? segMid : axis.axisCoord;
+        const distId = getDistrictAt(sampleX, sampleZ);
+
+        const axisHash = Math.abs(Math.round(axis.axisCoord)) + (axis.orientation === 'NS' ? 7 : 13);
+        const sideDir = (lane.min + lane.max) < 0 ? -1 : 1;
+        const dirOffset = sideDir === 1 ? 0 : 1;
+
+        if (axis.orientation === 'EW') {
+          if (distId === 'Q1') {
+            if ((segIdx + dirOffset) % 2 !== 0) return null;
+          } else if (distId === 'Q2') {
+            if ((segIdx + axisHash + dirOffset) % 3 === 0) return null;
+            if (segIdx % 2 === 1 && dirOffset === 0) return null;
+          } else {
+            if ((segIdx + dirOffset) % 3 !== 1) return null;
+          }
+        } else {
+          if (axis.type === 'SECONDARY') {
+            if ((segIdx + axisHash + dirOffset) % 3 === 2) return null;
+          } else {
+            if (segIdx === 2 && dirOffset === 1 && axis.axisCoord === 200) return null;
+            if (segIdx === 0 && dirOffset === 0 && axis.axisCoord === -200) return null;
+          }
+        }
+
+        let stopLen = 18.0;
+        let stopStart = 0;
+
+        if (distId === 'Q1') {
+          stopLen = 22.0;
+          stopStart = sideDir === 1 ? seg.start + 3.0 : seg.end - 3.0 - stopLen;
+        } else if (distId === 'Q2') {
+          stopLen = 16.0;
+          const useNearSide = (segIdx + dirOffset) % 2 === 0;
+          if (useNearSide) {
+            stopStart = sideDir === 1 ? seg.end - 4.0 - stopLen : seg.start + 4.0;
+          } else {
+            stopStart = segMid - stopLen / 2 + (sideDir * 8.0);
+          }
+        } else {
+          stopLen = 14.0;
+          stopStart = segMid - stopLen / 2 - (sideDir * 6.0);
+        }
+
+        if (stopStart < seg.start + 1.5 || stopStart + stopLen > seg.end - 1.5) return null;
+        const stopEnd = stopStart + stopLen;
+
+        const halfRoad = axis.profile.totalWidth / 2;
+        const curbU = lane.min < 0 ? -(halfRoad + 0.45) : (halfRoad + 0.45);
+        const signPos = sideDir === 1 ? stopEnd - 2.0 : stopStart + 2.0;
+        const sx = axis.orientation === 'NS' ? axis.axisCoord + curbU : signPos;
+        const sz = axis.orientation === 'NS' ? signPos : axis.axisCoord + curbU;
+
+        const tooCloseToCornerNeighbor = usedStopZones.some(existing => {
+          if (existing.orientation === axis.orientation) return false;
+          return Math.hypot(existing.x - sx, existing.z - sz) < 48.0;
+        });
+        if (tooCloseToCornerNeighbor) return null;
+
+        usedStopZones.push({ x: sx, z: sz, orientation: axis.orientation });
+        busStopsList.push({
+          x: sx,
+          z: sz,
+          isNS: axis.orientation === 'NS',
+          districtId: distId
+        });
+
+        return { start: stopStart, end: stopEnd };
+      }
+
+      // Détermination des directions autorisées à l'approche d'une intersection
+      function getAllowedTurns(axis, segIdx, dir) {
+        const isNS = axis.orientation === 'NS';
+        const nsLen = ROADS_GRID.ns.length;
+        const ewLen = ROADS_GRID.ew.length;
+
+        if (isNS) {
+          const i = axis.axisIndex;
+          if (dir === 1) {
+            // Sud (+Z) vers intersection ew[segIdx + 1]
+            return {
+              canStraight: (segIdx + 1) < (ewLen - 1),
+              canLeft: i < (nsLen - 1), // Est (+X)
+              canRight: i > 0,          // Ouest (-X)
+              crossRoadType: ROADS_GRID.ew[segIdx + 1].type
+            };
+          } else {
+            // Nord (-Z) vers intersection ew[segIdx]
+            return {
+              canStraight: segIdx > 0,
+              canLeft: i > 0,           // Ouest (-X)
+              canRight: i < (nsLen - 1),// Est (+X)
+              crossRoadType: ROADS_GRID.ew[segIdx].type
+            };
+          }
+        } else {
+          const j = axis.axisIndex;
+          if (dir === 1) {
+            // Est (+X) vers intersection ns[segIdx + 1]
+            return {
+              canStraight: (segIdx + 1) < (nsLen - 1),
+              canLeft: j > 0,           // Nord (-Z)
+              canRight: j < (ewLen - 1),// Sud (+Z)
+              crossRoadType: ROADS_GRID.ns[segIdx + 1].type
+            };
+          } else {
+            // Ouest (-X) vers intersection ns[segIdx]
+            return {
+              canStraight: segIdx > 0,
+              canLeft: j < (ewLen - 1), // Sud (+Z)
+              canRight: j > 0,          // Nord (-Z)
+              crossRoadType: ROADS_GRID.ns[segIdx].type
+            };
+          }
+        }
+      }
+
+      function getArrowRotationY(isNS, dir) {
+        if (isNS) return dir === 1 ? Math.PI : 0;
+        return dir === 1 ? -Math.PI / 2 : Math.PI / 2;
+      }
+
+      ROAD_TRAFFIC_CONFIG.forEach(axis => {
+        const isNS = axis.orientation === 'NS';
+        const lanes = axis.profile.lanes;
+
+        axis.segments.forEach((seg, segIdx) => {
+          const s0 = seg.start;
+          const s1 = seg.end;
+
+          lanes.forEach((lane, lIdx) => {
+            if (lane.type === 'median') {
+              if (lane.width >= 1.5) {
+                pushMark(yellowLines, isNS, axis.axisCoord, lane.min + 0.10, s0, s1, 0.18);
+                pushMark(yellowLines, isNS, axis.axisCoord, lane.max - 0.10, s0, s1, 0.18);
+              } else {
+                const midU = (lane.min + lane.max) / 2;
+                pushMark(yellowLines, isNS, axis.axisCoord, midU - 0.12, s0, s1, 0.14);
+                pushMark(yellowLines, isNS, axis.axisCoord, midU + 0.12, s0, s1, 0.14);
+              }
+            }
+
+            if (lane.type === 'bus' || lane.type === 'parking') {
+              const busZone = getBusStopZone(axis, seg, segIdx, lane);
+              const edgeU = lane.min < 0 ? lane.max : lane.min;
+              const midU = (lane.min + lane.max) / 2;
+
+              if (busZone) {
+                pushMark(busStrips, isNS, axis.axisCoord, midU, busZone.start, busZone.end, Math.min(2.8, lane.width - 0.2));
+                pushMark(whiteSolidLines, isNS, axis.axisCoord, edgeU, busZone.start, busZone.end, 0.20);
+              }
+
+              if (lane.type === 'parking' || lane.type === 'bus') {
+                const drawParkingSpan = (pStart, pEnd) => {
+                  if (pEnd - pStart < 6.0) return;
+                  pushMark(whiteSolidLines, isNS, axis.axisCoord, edgeU, pStart, pEnd, 0.16);
+                  for (let pos = pStart + 3.0; pos < pEnd - 2.0; pos += 6.5) {
+                    if (isNS) {
+                      parkingLines.push({ x: axis.axisCoord + midU, z: pos, w: lane.width - 0.3, d: 0.14 });
+                    } else {
+                      parkingLines.push({ x: pos, z: axis.axisCoord + midU, w: 0.14, d: lane.width - 0.3 });
+                    }
+                  }
+                };
+                if (busZone) {
+                  drawParkingSpan(s0, busZone.start - 1.5);
+                  drawParkingSpan(busZone.end + 1.5, s1);
+                } else {
+                  drawParkingSpan(s0, s1);
+                }
+              }
+            }
+
+            // Pointillés blancs entre 2 voies de circulation auto de même sens
+            if (lane.type === 'driving' && lIdx + 1 < lanes.length) {
+              const nextLane = lanes[lIdx + 1];
+              if (nextLane.type === 'driving' && nextLane.direction === lane.direction) {
+                const divU = lane.max;
+                for (let pos = s0 + 1.5; pos + 3.0 <= s1; pos += 8.0) {
+                  pushMark(whiteDashedLines, isNS, axis.axisCoord, divU, pos, pos + 3.0, 0.16);
+                }
+              }
+            }
+          });
+
+          // --- LIGNES D'ARRÊT & FLÈCHES DIRECTIONNELLES PAR SENS DE CIRCULATION ---
+          [1, -1].forEach(dir => {
+            // Trier les voies circulables du sens `dir` de la plus intérieure (près médiane = gauche) à la plus extérieure (près trottoir = droite)
+            const dirLanes = lanes
+              .filter(l => l.type === 'driving' && l.direction === dir)
+              .sort((a, b) => Math.abs((a.min + a.max) / 2) - Math.abs((b.min + b.max) / 2));
+
+            if (dirLanes.length === 0) return;
+
+            // 1. Lignes d'arrêt avant passage piéton (zone tampon 4.0 m..5.5 m => centrée à 4.90 m du bord de l'intersection)
+            const stopPos = dir === 1 ? (seg.rawEnd - 4.90) : (seg.rawStart + 4.90);
+            const stopThickness = 0.50;
+            dirLanes.forEach(lane => {
+              const laneCenterU = (lane.min + lane.max) / 2;
+              const laneSpan = Math.max(1.0, lane.width - 0.12);
+              if (isNS) {
+                stopLines.push({ x: axis.axisCoord + laneCenterU, z: stopPos, w: laneSpan, d: stopThickness, isNS: true });
+              } else {
+                stopLines.push({ x: stopPos, z: axis.axisCoord + laneCenterU, w: stopThickness, d: laneSpan, isNS: false });
+              }
+            });
+
+            // 2. Flèches directionnelles à l'approche de l'intersection (~7.6 m avant la ligne d'arrêt)
+            const turns = getAllowedTurns(axis, segIdx, dir);
+            const arrowPos = dir === 1 ? (stopPos - 7.6) : (stopPos + 7.6);
+            const rotY = getArrowRotationY(isNS, dir);
+
+            // Ne pas surcharger les petites rues : flèches uniquement si intersection avec Avenue ou virage obligatoire (T / angle)
+            const shouldPlaceOnSmall = !turns.canStraight || turns.crossRoadType === 'AVENUE';
+            if (axis.type === 'SMALL' && !shouldPlaceOnSmall) return;
+
+            if (dirLanes.length >= 2) {
+              // Voie de gauche (près médiane)
+              let leftType = null;
+              if (turns.canStraight && turns.canLeft) leftType = 'straight_left';
+              else if (turns.canStraight && !turns.canLeft) leftType = 'straight';
+              else if (!turns.canStraight && turns.canLeft) leftType = 'left';
+              else if (turns.canRight) leftType = 'right';
+
+              // Voie de droite (près bordure)
+              let rightType = null;
+              if (turns.canStraight && turns.canRight) rightType = 'straight_right';
+              else if (turns.canStraight && !turns.canRight) rightType = 'straight';
+              else if (!turns.canStraight && turns.canRight) rightType = 'right';
+              else if (turns.canLeft) rightType = 'left';
+
+              const placements = [
+                { lane: dirLanes[0], type: leftType },
+                { lane: dirLanes[dirLanes.length - 1], type: rightType }
+              ];
+              placements.forEach(p => {
+                if (!p.type) return;
+                const u = (p.lane.min + p.lane.max) / 2;
+                arrowsByType[p.type].push({
+                  x: isNS ? axis.axisCoord + u : arrowPos,
+                  z: isNS ? arrowPos : axis.axisCoord + u,
+                  rotY,
+                  expectedDir: dir,
+                  isNS
+                });
+              });
+            } else {
+              // Voie unique (SECONDARY ou SMALL)
+              let singleType = null;
+              if (turns.canStraight && turns.canLeft && turns.canRight) {
+                singleType = turns.crossRoadType === 'AVENUE' ? 'all' : 'straight';
+              } else if (turns.canStraight && turns.canLeft) {
+                singleType = 'straight_left';
+              } else if (turns.canStraight && turns.canRight) {
+                singleType = 'straight_right';
+              } else if (!turns.canStraight && turns.canLeft && turns.canRight) {
+                singleType = 'left_right';
+              } else if (turns.canLeft) {
+                singleType = 'left';
+              } else if (turns.canRight) {
+                singleType = 'right';
+              } else if (turns.canStraight) {
+                singleType = 'straight';
+              }
+
+              if (singleType) {
+                const u = (dirLanes[0].min + dirLanes[0].max) / 2;
+                arrowsByType[singleType].push({
+                  x: isNS ? axis.axisCoord + u : arrowPos,
+                  z: isNS ? arrowPos : axis.axisCoord + u,
+                  rotY,
+                  expectedDir: dir,
+                  isNS
+                });
+              }
+            }
+          });
+        });
+      });
+
+      const dummy = new THREE.Object3D();
+
+      function addMarkMetricMesh(list, materialKey, yPos) {
+        if (list.length === 0) return;
+        const geo = createMetricQuadBufferGeometry(list, yPos);
+        const mesh = new THREE.Mesh(geo, CITY_MATERIALS.getMaterial(materialKey));
+        roadsGroup.add(mesh);
+      }
+
+      addMarkMetricMesh(busStrips, 'marking_bus_zone', 0.008);
+      addMarkMetricMesh(yellowLines, 'marking_yellow_double', 0.015);
+      addMarkMetricMesh(whiteSolidLines, 'marking_white_solid', 0.015);
+      addMarkMetricMesh(whiteDashedLines, 'marking_white_dashed', 0.015);
+      addMarkMetricMesh(parkingLines, 'marking_parking', 0.015);
+      addMarkMetricMesh(stopLines, 'marking_stop_line', 0.016);
+
+      // Instanciation des flèches directionnelles par catégorie (1 draw call par type)
+      let totalArrowsCount = 0;
+      Object.keys(arrowsByType).forEach(typeKey => {
+        const list = arrowsByType[typeKey];
+        if (list.length === 0) return;
+        totalArrowsCount += list.length;
+        const geo = new THREE.PlaneGeometry(1.8, 3.6);
+        geo.rotateX(-Math.PI / 2);
+        const matKey = `marking_arrow_${typeKey}`;
+        const inst = new THREE.InstancedMesh(geo, CITY_MATERIALS.getMaterial(matKey), list.length);
+        list.forEach((a, idx) => {
+          dummy.scale.set(1, 1, 1);
+          dummy.rotation.set(0, a.rotY, 0);
+          dummy.position.set(a.x, 0.016, a.z);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        roadsGroup.add(inst);
+      });
+
+      // Poteaux et panneaux d'arrêt de bus NYC instanciés en bordure de trottoir (2 draw calls)
+      if (busStopsList.length > 0) {
+        const poleGeo = new THREE.CylinderGeometry(0.06, 0.06, 2.6, 6);
+        const poleInst = new THREE.InstancedMesh(poleGeo, CITY_MATERIALS.getMaterial('bus_stop_pole'), busStopsList.length);
+
+        const signGeo = new THREE.BoxGeometry(0.45, 0.55, 0.06);
+        const signInst = new THREE.InstancedMesh(signGeo, CITY_MATERIALS.getMaterial('bus_stop_sign'), busStopsList.length);
+
+        busStopsList.forEach((bs, idx) => {
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.position.set(bs.x, CITY_CONFIG.curbHeight + 1.3, bs.z);
+          dummy.updateMatrix();
+          poleInst.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(bs.x, CITY_CONFIG.curbHeight + 2.35, bs.z);
+          dummy.rotation.y = bs.isNS ? Math.PI / 2 : 0;
+          dummy.updateMatrix();
+          signInst.setMatrixAt(idx, dummy.matrix);
+        });
+        poleInst.instanceMatrix.needsUpdate = true;
+        signInst.instanceMatrix.needsUpdate = true;
+        roadsGroup.add(poleInst, signInst);
+      }
+      // Générer les emplacements techniques (plaques d'égout, regards, grilles) puis découper les chaussées
+      const allSlots = generateUtilitySlots(blocks, busStopsList);
+      const roadSlots = allSlots.filter(s => s.surface === 'road');
+
+      Object.keys(roadPartsByVariant).forEach(variantKey => {
+        const parts = roadPartsByVariant[variantKey];
+        if (parts.length === 0) return;
+        const geo = createMetricQuadWithHolesGeometry(parts, 0, roadSlots);
+        const mesh = new THREE.Mesh(geo, CITY_MATERIALS.getMaterial(variantKey));
+        roadsGroup.add(mesh);
+      });
+
+      window.__TRAFFIC_MARKINGS_DATA = {
+        busStopsList,
+        stopLines,
+        arrowsByType,
+        totalArrowsCount
+      };
+    })();
+
+    // 2. Passages piétons définitifs style américain « Ladder Crosswalk » (InstancedMesh + matériau centralisé)
+    (function buildCrosswalks() {
       const ns = ROADS_GRID.ns;
       const ew = ROADS_GRID.ew;
       const cwLength = CITY_CONFIG.crosswalkWidth; // 4.0 m
-      const barWidth = 0.55;
-      const barGap = 0.55;
-      const pitch = barWidth + barGap; // 1.10 m
+      const barWidth = 0.65;
+      const barGap = 0.85;
+      const pitch = barWidth + barGap; // 1.50 m
       const stripes = [];
 
       function addLadderBars(cx, cz, roadWidth, isCrossingNSRoad) {
-        const usableW = Math.max(2, roadWidth - 1.2);
-        const count = Math.max(3, Math.floor((cwLength + barGap) / pitch));
+        const usableW = Math.max(2, roadWidth - 1.6);
+        const count = Math.max(3, Math.floor((usableW + barGap) / pitch));
         const totalSpan = (count - 1) * pitch;
         const startOffset = -totalSpan / 2;
 
         for (let sIdx = 0; sIdx < count; sIdx++) {
           const offset = startOffset + sIdx * pitch;
           if (isCrossingNSRoad) {
-            // Route N-S : bandes transversales sur toute la largeur (X), espacées dans le sens N-S (Z)
-            stripes.push({ x: cx, z: cz + offset, w: usableW, d: barWidth });
+            stripes.push({ x: cx + offset, z: cz, w: barWidth, d: cwLength });
           } else {
-            // Route E-O : bandes transversales sur toute la largeur (Z), espacées dans le sens E-O (X)
-            stripes.push({ x: cx + offset, z: cz, w: barWidth, d: usableW });
+            stripes.push({ x: cx, z: cz + offset, w: cwLength, d: barWidth });
           }
         }
       }
@@ -760,17 +2570,7 @@
 
       const paintHeight = 0.018;
       const cwGeo = new THREE.BoxGeometry(1, paintHeight, 1);
-      const cwMat = new THREE.MeshStandardMaterial({
-        map: createRoadPaintTexture(),
-        color: 0xf4f1ea,
-        roughness: 0.92,
-        metalness: 0.0,
-        polygonOffset: true,
-        polygonOffsetFactor: -2,
-        polygonOffsetUnits: -2
-      });
-
-      const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, stripes.length);
+      const cwInst = new THREE.InstancedMesh(cwGeo, CITY_MATERIALS.getMaterial('marking_crosswalk'), stripes.length);
       const dummy = new THREE.Object3D();
       stripes.forEach((st, idx) => {
         dummy.position.set(st.x, paintHeight / 2 + 0.008, st.z);
@@ -780,9 +2580,10 @@
       });
       cwInst.instanceMatrix.needsUpdate = true;
       crosswalksGroup.add(cwInst);
+      window.__CROSSWALK_STRIPES = stripes;
     })();
 
-    // 3. Trottoirs périmétriques creux autour de chaque îlot (bordures 20 cm, zéro chevauchement d'angle)
+    // 3. Trottoirs périmétriques creux autour de chaque îlot (surface, bordures 20 cm et couloirs indépendants avec UVs métriques)
     (function buildSidewalks() {
       const curbH = CITY_CONFIG.curbHeight;
       const strips = [];
@@ -810,35 +2611,304 @@
         strips.push({ x: b.xMaxInner + eW / 2, z: innerCz, w: eW, d: innerD });
       });
 
-      const swGeo = new THREE.BoxGeometry(1, curbH, 1);
-      const swMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
-      const swInst = new THREE.InstancedMesh(swGeo, swMat, strips.length);
-      const dummy = new THREE.Object3D();
-      strips.forEach((st, idx) => {
-        dummy.position.set(st.x, curbH / 2, st.z);
-        dummy.scale.set(st.w, 1, st.d);
-        dummy.updateMatrix();
-        swInst.setMatrixAt(idx, dummy.matrix);
+      // Surface supérieure des trottoirs découpée pour les regards/grilles (matériau `sidewalk_surface` + UVs métriques)
+      const sidewalkSlots = UTILITY_SLOTS.filter(s => s.surface === 'sidewalk');
+      const swTopGeo = createMetricQuadWithHolesGeometry(strips, curbH, sidewalkSlots);
+      const swTopMesh = new THREE.Mesh(swTopGeo, CITY_MATERIALS.getMaterial('sidewalk_surface'));
+      sidewalksGroup.add(swTopMesh);
+
+      // Bordures verticales 0.20 m autour de chaque îlot (matériau indépendant `sidewalk_curb` + UVs métriques)
+      const curbFaceCount = blocks.length * 4;
+      const cPos = new Float32Array(curbFaceCount * 4 * 3);
+      const cNorm = new Float32Array(curbFaceCount * 4 * 3);
+      const cUv = new Float32Array(curbFaceCount * 4 * 2);
+      const cIdx = new Uint32Array(curbFaceCount * 6);
+      let faceCursor = 0;
+
+      function pushCurbQuad(x1, z1, x2, z2, nx, nz, len) {
+        const vBase = faceCursor * 4;
+        const pOff = vBase * 3;
+        const uOff = vBase * 2;
+        const iOff = faceCursor * 6;
+
+        cPos[pOff + 0] = x1; cPos[pOff + 1]  = 0;     cPos[pOff + 2]  = z1;
+        cPos[pOff + 3] = x2; cPos[pOff + 4]  = 0;     cPos[pOff + 5]  = z2;
+        cPos[pOff + 6] = x2; cPos[pOff + 7]  = curbH; cPos[pOff + 8]  = z2;
+        cPos[pOff + 9] = x1; cPos[pOff + 10] = curbH; cPos[pOff + 11] = z1;
+
+        for (let k = 0; k < 4; k++) {
+          cNorm[pOff + k * 3 + 0] = nx;
+          cNorm[pOff + k * 3 + 1] = 0;
+          cNorm[pOff + k * 3 + 2] = nz;
+        }
+
+        cUv[uOff + 0] = 0;   cUv[uOff + 1] = 0;
+        cUv[uOff + 2] = len; cUv[uOff + 3] = 0;
+        cUv[uOff + 4] = len; cUv[uOff + 5] = curbH;
+        cUv[uOff + 6] = 0;   cUv[uOff + 7] = curbH;
+
+        cIdx[iOff + 0] = vBase + 0;
+        cIdx[iOff + 1] = vBase + 1;
+        cIdx[iOff + 2] = vBase + 2;
+        cIdx[iOff + 3] = vBase + 0;
+        cIdx[iOff + 4] = vBase + 2;
+        cIdx[iOff + 5] = vBase + 3;
+        faceCursor++;
+      }
+
+      blocks.forEach(b => {
+        const bw = b.xMaxRoadEdge - b.xMinRoadEdge;
+        const bd = b.zMaxRoadEdge - b.zMinRoadEdge;
+        // Nord (-Z), Sud (+Z), Ouest (-X), Est (+X) — ordre trigonométrique extérieur
+        pushCurbQuad(b.xMaxRoadEdge, b.zMinRoadEdge, b.xMinRoadEdge, b.zMinRoadEdge,  0, -1, bw);
+        pushCurbQuad(b.xMinRoadEdge, b.zMaxRoadEdge, b.xMaxRoadEdge, b.zMaxRoadEdge,  0,  1, bw);
+        pushCurbQuad(b.xMinRoadEdge, b.zMinRoadEdge, b.xMinRoadEdge, b.zMaxRoadEdge, -1,  0, bd);
+        pushCurbQuad(b.xMaxRoadEdge, b.zMaxRoadEdge, b.xMaxRoadEdge, b.zMinRoadEdge,  1,  0, bd);
       });
-      swInst.instanceMatrix.needsUpdate = true;
-      sidewalksGroup.add(swInst);
+
+      const curbGeo = new THREE.BufferGeometry();
+      curbGeo.setAttribute('position', new THREE.BufferAttribute(cPos, 3));
+      curbGeo.setAttribute('normal', new THREE.BufferAttribute(cNorm, 3));
+      curbGeo.setAttribute('uv', new THREE.BufferAttribute(cUv, 2));
+      curbGeo.setAttribute('uv2', new THREE.BufferAttribute(cUv, 2));
+      curbGeo.setIndex(new THREE.BufferAttribute(cIdx, 1));
+      sidewalksGroup.add(new THREE.Mesh(curbGeo, CITY_MATERIALS.getMaterial('sidewalk_curb')));
 
       // Sol praticable des petits couloirs piétons (1.6 m) à niveau avec les trottoirs (0.20 m)
-      const alleyGeo = new THREE.PlaneGeometry(1, 1);
-      alleyGeo.rotateX(-Math.PI / 2);
-      const alleyMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
-      const alleyInst = new THREE.InstancedMesh(alleyGeo, alleyMat, blocks.length);
-      blocks.forEach((b, idx) => {
-        const iw = b.xMaxInner - b.xMinInner;
-        const id = b.zMaxInner - b.zMinInner;
-        dummy.position.set((b.xMinInner + b.xMaxInner) / 2, curbH, (b.zMinInner + b.zMaxInner) / 2);
-        dummy.scale.set(iw, 1, id);
-        dummy.updateMatrix();
-        alleyInst.setMatrixAt(idx, dummy.matrix);
-      });
-      alleyInst.instanceMatrix.needsUpdate = true;
-      sidewalksGroup.add(alleyInst);
+      const alleyRects = blocks.map(b => ({
+        x: (b.xMinInner + b.xMaxInner) / 2,
+        z: (b.zMinInner + b.zMaxInner) / 2,
+        w: b.xMaxInner - b.xMinInner,
+        d: b.zMaxInner - b.zMinInner
+      }));
+      const alleyGeo = createMetricQuadBufferGeometry(alleyRects, curbH);
+      sidewalksGroup.add(new THREE.Mesh(alleyGeo, CITY_MATERIALS.getMaterial('pedestrian_alley')));
     })();
+
+    // 3B. Fosses profondes réelles, repères temporaires instanciés et gestionnaire GLTFLoader (UTILITY_ASSETS)
+    const utilityGroup = new THREE.Group();
+    scene.add(utilityGroup);
+
+    const UTILITY_ASSETS = (() => {
+      const placeholderMeshes = {};
+      const loadedModelGroups = {};
+      const gltfCache = new Map();
+      const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
+      if (gltfLoader && typeof gltfLoader.setCrossOrigin === 'function') {
+        gltfLoader.setCrossOrigin('anonymous');
+      }
+
+      // 1. Construction de la géométrie fusionnée des fosses (parois + fonds) pour la profondeur réelle (2 draw calls)
+      const wallPos = [], wallNorm = [], wallUv = [], wallIdx = [];
+      const floorPos = [], floorNorm = [], floorUv = [], floorIdx = [];
+      let wVert = 0, fVert = 0;
+
+      function addPitWallQuad(x1, z1, x2, z2, nx, nz, yBot, yTop, len) {
+        const b = wVert;
+        wallPos.push(x1, yBot, z1, x2, yBot, z2, x2, yTop, z2, x1, yTop, z1);
+        for (let k = 0; k < 4; k++) wallNorm.push(nx, 0, nz);
+        wallUv.push(0, 0, len, 0, len, yTop - yBot, 0, yTop - yBot);
+        wallIdx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+        wVert += 4;
+      }
+
+      UTILITY_SLOTS.forEach(s => {
+        const yTop = s.y;
+        const yBot = s.y - s.depth;
+
+        if (s.shape === 'circle') {
+          const r = (s.diameter || s.width) / 2;
+          const seg = 12;
+          const centerIdx = fVert;
+          floorPos.push(s.x, yBot, s.z);
+          floorNorm.push(0, 1, 0);
+          floorUv.push(0.5, 0.5);
+          fVert++;
+          for (let k = 0; k <= seg; k++) {
+            const ang = (k / seg) * Math.PI * 2;
+            const px = s.x + r * Math.cos(ang);
+            const pz = s.z + r * Math.sin(ang);
+            floorPos.push(px, yBot, pz);
+            floorNorm.push(0, 1, 0);
+            floorUv.push(0.5 + 0.5 * Math.cos(ang), 0.5 + 0.5 * Math.sin(ang));
+            fVert++;
+            if (k > 0) floorIdx.push(centerIdx, centerIdx + k + 1, centerIdx + k);
+          }
+          for (let k = 0; k < seg; k++) {
+            const a1 = (k / seg) * Math.PI * 2;
+            const a2 = ((k + 1) / seg) * Math.PI * 2;
+            const x1 = s.x + r * Math.cos(a1), z1 = s.z + r * Math.sin(a1);
+            const x2 = s.x + r * Math.cos(a2), z2 = s.z + r * Math.sin(a2);
+            const midA = (a1 + a2) / 2;
+            addPitWallQuad(x2, z2, x1, z1, -Math.cos(midA), -Math.sin(midA), yBot, yTop, (2 * Math.PI * r) / seg);
+          }
+        } else {
+          const sw = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.length : s.width;
+          const sd = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.width : s.length;
+          const x1 = s.x - sw / 2, x2 = s.x + sw / 2;
+          const z1 = s.z - sd / 2, z2 = s.z + sd / 2;
+
+          // Fond de fosse rectangulaire
+          const fb = fVert;
+          floorPos.push(x1, yBot, z1, x2, yBot, z1, x2, yBot, z2, x1, yBot, z2);
+          for (let k = 0; k < 4; k++) floorNorm.push(0, 1, 0);
+          floorUv.push(0, 0, sw, 0, sw, sd, 0, sd);
+          floorIdx.push(fb, fb + 2, fb + 1, fb, fb + 3, fb + 2);
+          fVert += 4;
+
+          // 4 parois internes orientées vers l'intérieur
+          addPitWallQuad(x1, z1, x2, z1,  0,  1, yBot, yTop, sw); // Nord
+          addPitWallQuad(x2, z2, x1, z2,  0, -1, yBot, yTop, sw); // Sud
+          addPitWallQuad(x1, z2, x1, z1,  1,  0, yBot, yTop, sd); // Ouest
+          addPitWallQuad(x2, z1, x2, z2, -1,  0, yBot, yTop, sd); // Est
+        }
+      });
+
+      if (wallPos.length > 0) {
+        const wGeo = new THREE.BufferGeometry();
+        wGeo.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3));
+        wGeo.setAttribute('normal', new THREE.Float32BufferAttribute(wallNorm, 3));
+        wGeo.setAttribute('uv', new THREE.Float32BufferAttribute(wallUv, 2));
+        wGeo.setAttribute('uv2', new THREE.Float32BufferAttribute(wallUv, 2));
+        wGeo.setIndex(wallIdx);
+        utilityGroup.add(new THREE.Mesh(wGeo, CITY_MATERIALS.getMaterial('utility_pit_wall')));
+      }
+
+      if (floorPos.length > 0) {
+        const fGeo = new THREE.BufferGeometry();
+        fGeo.setAttribute('position', new THREE.Float32BufferAttribute(floorPos, 3));
+        fGeo.setAttribute('normal', new THREE.Float32BufferAttribute(floorNorm, 3));
+        fGeo.setAttribute('uv', new THREE.Float32BufferAttribute(floorUv, 2));
+        fGeo.setAttribute('uv2', new THREE.Float32BufferAttribute(floorUv, 2));
+        fGeo.setIndex(floorIdx);
+        utilityGroup.add(new THREE.Mesh(fGeo, CITY_MATERIALS.getMaterial('utility_pit_floor')));
+      }
+
+      // 2. Repères temporaires discrets (InstancedMesh par type, masqués automatiquement dès import GLB/GLTF)
+      const slotsByType = {};
+      UTILITY_SLOTS.forEach(s => {
+        if (!slotsByType[s.type]) slotsByType[s.type] = [];
+        slotsByType[s.type].push(s);
+      });
+
+      const dummy = new THREE.Object3D();
+      Object.keys(slotsByType).forEach(typeKey => {
+        const list = slotsByType[typeKey];
+        const spec = UTILITY_TYPES[typeKey];
+        const geo = spec.shape === 'circle'
+          ? new THREE.CylinderGeometry(0.48, 0.48, 0.028, 12)
+          : new THREE.BoxGeometry(0.94, 0.028, 0.94);
+        const inst = new THREE.InstancedMesh(geo, CITY_MATERIALS.getMaterial(spec.placeholderMat), list.length);
+        list.forEach((s, idx) => {
+          dummy.rotation.set(0, s.rotation, 0);
+          if (spec.shape === 'circle') {
+            const d = s.diameter || s.width;
+            dummy.scale.set(d, 1, d);
+          } else {
+            dummy.scale.set(s.width, 1, s.length);
+          }
+          dummy.position.set(s.x, s.y - 0.022, s.z);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        inst.userData = { utilityType: typeKey, isPlaceholder: true };
+        utilityGroup.add(inst);
+        placeholderMeshes[typeKey] = inst;
+      });
+
+      function loadGLTFOnce(url) {
+        if (!gltfLoader) return Promise.reject(new Error('THREE.GLTFLoader non disponible'));
+        if (gltfCache.has(url)) return gltfCache.get(url);
+        const promise = new Promise((resolve, reject) => {
+          gltfLoader.load(url, gltf => resolve(gltf.scene), undefined, reject);
+        });
+        gltfCache.set(url, promise);
+        return promise;
+      }
+
+      function placeModelOnSlots(typeKey, variantTemplates, options = {}) {
+        const slots = slotsByType[typeKey] || [];
+        if (slots.length === 0) return;
+
+        if (loadedModelGroups[typeKey]) {
+          utilityGroup.remove(loadedModelGroups[typeKey]);
+        }
+        const group = new THREE.Group();
+        group.name = `utility_models_${typeKey}`;
+
+        const yOffset = options.yOffset || 0;
+        slots.forEach((s, idx) => {
+          const tpl = variantTemplates[idx % variantTemplates.length];
+          const clone = tpl.scene.clone(true);
+          const box = tpl.box;
+          const size = tpl.size;
+
+          const targetW = s.shape === 'circle' ? (s.diameter || s.width) : s.width;
+          const targetL = s.shape === 'circle' ? (s.diameter || s.length) : s.length;
+          const scaleX = size.x > 1e-5 ? targetW / size.x : 1;
+          const scaleZ = size.z > 1e-5 ? targetL / size.z : 1;
+          const scaleY = options.preserveHeight ? (scaleX + scaleZ) / 2 : (size.y > 1e-5 ? Math.min(s.depth / size.y, (scaleX + scaleZ) / 2) : 1);
+
+          clone.scale.set(scaleX, scaleY, scaleZ);
+          clone.rotation.set(0, s.rotation + (options.rotationOffset || 0), 0);
+          clone.position.set(s.x, s.y - box.max.y * scaleY + yOffset, s.z);
+          group.add(clone);
+        });
+
+        utilityGroup.add(group);
+        loadedModelGroups[typeKey] = group;
+        if (placeholderMeshes[typeKey]) placeholderMeshes[typeKey].visible = false;
+      }
+
+      return {
+        types: UTILITY_TYPES,
+        slots: UTILITY_SLOTS,
+        getSlots(filter = {}) {
+          return UTILITY_SLOTS.filter(s => {
+            if (filter.type && s.type !== filter.type) return false;
+            if (filter.districtId && s.districtId !== filter.districtId) return false;
+            if (filter.surface && s.surface !== filter.surface) return false;
+            return true;
+          });
+        },
+        async registerModel(typeKey, urlOrUrls, options = {}) {
+          if (!UTILITY_TYPES[typeKey]) throw new Error(`Type inconnu: ${typeKey}`);
+          const urls = Array.isArray(urlOrUrls) ? urlOrUrls : [urlOrUrls];
+          const scenes = await Promise.all(urls.map(u => loadGLTFOnce(u)));
+          const templates = scenes.map(sc => {
+            const box = new THREE.Box3().setFromObject(sc);
+            const size = new THREE.Vector3();
+            box.getSize(size);
+            return { scene: sc, box, size };
+          });
+          placeModelOnSlots(typeKey, templates, options);
+          return (slotsByType[typeKey] || []).length;
+        },
+        removeModel(typeKey) {
+          if (loadedModelGroups[typeKey]) {
+            utilityGroup.remove(loadedModelGroups[typeKey]);
+            delete loadedModelGroups[typeKey];
+          }
+          if (placeholderMeshes[typeKey]) {
+            placeholderMeshes[typeKey].visible = true;
+          }
+        },
+        stats() {
+          const byDistrict = { Q1: 0, Q2: 0, Q3: 0 };
+          const bySurface = { road: 0, sidewalk: 0 };
+          const byType = {};
+          UTILITY_SLOTS.forEach(s => {
+            byDistrict[s.districtId] = (byDistrict[s.districtId] || 0) + 1;
+            bySurface[s.surface] = (bySurface[s.surface] || 0) + 1;
+            byType[s.type] = (byType[s.type] || 0) + 1;
+          });
+          return { total: UTILITY_SLOTS.length, byDistrict, bySurface, byType };
+        }
+      };
+    })();
+
+    window.UTILITY_ASSETS = UTILITY_ASSETS;
 
     // 4. Parcelles (3 InstancedMesh + 1 géométrie de contours fusionnée = 4 draw calls !)
     const instancedByDistrict = {};
@@ -942,6 +3012,103 @@
     document.getElementById('q2-count').textContent = parcelListByDistrict.Q2.length;
     document.getElementById('q3-count').textContent = parcelListByDistrict.Q3.length;
 
+    // Validation réelle des arrêts de bus, doublons de coin, lignes d'arrêt et flèches
+    (function validateTrafficMarkings() {
+      const tm = window.__TRAFFIC_MARKINGS_DATA || { busStopsList: [], stopLines: [], arrowsByType: {}, totalArrowsCount: 0 };
+      const cwStripes = window.__CROSSWALK_STRIPES || [];
+
+      // 1. Contrôle réel des arrêts de bus et doublons sur un même coin d'îlot (< 48 m)
+      let cornerDuplicates = 0;
+      for (let i = 0; i < tm.busStopsList.length; i++) {
+        for (let j = i + 1; j < tm.busStopsList.length; j++) {
+          const a = tm.busStopsList[i], b = tm.busStopsList[j];
+          if (a.isNS === b.isNS) continue;
+          if (Math.hypot(a.x - b.x, a.z - b.z) < 48.0) cornerDuplicates++;
+        }
+      }
+      const busOk = tm.busStopsList.length > 0 && cornerDuplicates === 0;
+      checks.push({
+        ok: busOk,
+        label: busOk
+          ? `${tm.busStopsList.length} arrêts de bus (0 doublon de coin)`
+          : `Erreur arrêts : ${tm.busStopsList.length} arrêts, ${cornerDuplicates} doublon(s) de coin`
+      });
+
+      // 2. Contrôle réel des lignes d'arrêt (aucun chevauchement avec passages piétons + sur voie circulable)
+      let stopCwOverlaps = 0;
+      for (let i = 0; i < tm.stopLines.length; i++) {
+        const s = tm.stopLines[i];
+        const sx1 = s.x - s.w / 2, sx2 = s.x + s.w / 2;
+        const sz1 = s.z - s.d / 2, sz2 = s.z + s.d / 2;
+        for (let j = 0; j < cwStripes.length; j++) {
+          const c = cwStripes[j];
+          if (Math.abs(s.x - c.x) > 30 || Math.abs(s.z - c.z) > 30) continue;
+          const cx1 = c.x - c.w / 2, cx2 = c.x + c.w / 2;
+          const cz1 = c.z - c.d / 2, cz2 = c.z + c.d / 2;
+          if (sx1 < cx2 - 1e-4 && sx2 > cx1 + 1e-4 && sz1 < cz2 - 1e-4 && sz2 > cz1 + 1e-4) {
+            stopCwOverlaps++;
+          }
+        }
+      }
+
+      // 3. Contrôle réel de l'orientation et du non-chevauchement des flèches
+      let arrowDirErrors = 0;
+      let arrowOverlaps = 0;
+      Object.keys(tm.arrowsByType).forEach(typeKey => {
+        tm.arrowsByType[typeKey].forEach(a => {
+          const expectedRot = a.isNS
+            ? (a.expectedDir === 1 ? Math.PI : 0)
+            : (a.expectedDir === 1 ? -Math.PI / 2 : Math.PI / 2);
+          if (Math.abs(a.rotY - expectedRot) > 1e-4) arrowDirErrors++;
+
+          const aw = a.isNS ? 1.8 : 3.6;
+          const ad = a.isNS ? 3.6 : 1.8;
+          const ax1 = a.x - aw / 2, ax2 = a.x + aw / 2;
+          const az1 = a.z - ad / 2, az2 = a.z + ad / 2;
+          for (let i = 0; i < tm.stopLines.length; i++) {
+            const s = tm.stopLines[i];
+            if (Math.abs(a.x - s.x) > 10 || Math.abs(a.z - s.z) > 10) continue;
+            if (ax1 < s.x + s.w / 2 - 1e-4 && ax2 > s.x - s.w / 2 + 1e-4 &&
+                az1 < s.z + s.d / 2 - 1e-4 && az2 > s.z - s.d / 2 + 1e-4) {
+              arrowOverlaps++;
+            }
+          }
+        });
+      });
+
+      const stopOk = tm.stopLines.length > 0 && stopCwOverlaps === 0;
+      const arrowOk = tm.totalArrowsCount > 0 && arrowDirErrors === 0 && arrowOverlaps === 0;
+      checks.push({
+        ok: stopOk && arrowOk,
+        label: (stopOk && arrowOk)
+          ? `${tm.stopLines.length} lignes d'arrêt + ${tm.totalArrowsCount} flèches (0 chevauchement)`
+          : `Erreur marquages : chev. arrêt=${stopCwOverlaps}, dir. flèches=${arrowDirErrors}, chev. flèches=${arrowOverlaps}`
+      });
+
+      // 4. Contrôle réel des réservations techniques (3 quartiers, routes + trottoirs, 0 chevauchement)
+      const uStats = UTILITY_ASSETS.stats();
+      let utilCwOverlaps = 0;
+      UTILITY_SLOTS.forEach(s => {
+        const sw = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.length : s.width;
+        const sd = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.width : s.length;
+        for (let j = 0; j < cwStripes.length; j++) {
+          const c = cwStripes[j];
+          if (Math.abs(s.x - c.x) > 10 || Math.abs(s.z - c.z) > 10) continue;
+          if (s.x - sw / 2 < c.x + c.w / 2 - 1e-4 && s.x + sw / 2 > c.x - c.w / 2 + 1e-4 &&
+              s.z - sd / 2 < c.z + c.d / 2 - 1e-4 && s.z + sd / 2 > c.z - c.d / 2 + 1e-4) {
+            utilCwOverlaps++;
+          }
+        }
+      });
+      const utilOk = uStats.byDistrict.Q1 > 0 && uStats.byDistrict.Q2 > 0 && uStats.byDistrict.Q3 > 0 &&
+                     uStats.bySurface.road > 0 && uStats.bySurface.sidewalk > 0 && utilCwOverlaps === 0;
+      checks.push({
+        ok: utilOk,
+        label: utilOk
+          ? `${uStats.total} regards/grilles (${uStats.bySurface.road} chaussée, ${uStats.bySurface.sidewalk} trottoirs)`
+          : `Erreur regards : Q1=${uStats.byDistrict.Q1}, Q2=${uStats.byDistrict.Q2}, Q3=${uStats.byDistrict.Q3}, chev=${utilCwOverlaps}`
+      });
+    })();
     const valList = document.getElementById('validation-list');
     checks.forEach(c => {
       const li = document.createElement('li');
@@ -1038,6 +3205,14 @@
       controls.target.set(398, 0, 0);
       camera.position.set(398, 520, 560);
       controls.update();
+    });
+
+    const btnNavMode = document.getElementById('btn-nav-mode');
+    btnNavMode.addEventListener('click', () => {
+      navMode = navMode === 'orbit' ? 'pan' : 'orbit';
+      btnNavMode.textContent = navMode === 'orbit' ? 'Mode: Orbite' : 'Mode: Balade';
+      btnNavMode.classList.toggle('bg-emerald-600', navMode === 'orbit');
+      btnNavMode.classList.toggle('bg-amber-600', navMode === 'pan');
     });
 
     const btnLabels = document.getElementById('btn-toggle-labels');
