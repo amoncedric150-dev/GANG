@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fflate@0.7.4/umd/index.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/EXRLoader.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     html, body {
@@ -37,6 +39,18 @@
 </head>
 <body>
   <div id="canvas-container"></div>
+
+  <!-- Loading Overlay (attend le préchargement complet des textures et la compilation WebGL) -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 bg-[#0f172a] flex flex-col items-center justify-center gap-3 px-6 transition-opacity duration-300">
+    <div class="flex items-center gap-2.5">
+      <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></div>
+      <span class="text-sm font-semibold tracking-tight text-white">Chargement de la ville…</span>
+    </div>
+    <div class="w-64 max-w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+      <div id="loading-bar" class="h-full bg-sky-500 transition-all duration-150" style="width: 0%"></div>
+    </div>
+    <div id="loading-status" class="text-[11px] font-mono text-slate-400">Préparation des textures (0%)</div>
+  </div>
 
   <!-- Top Bar -->
   <header class="panel-glass fixed top-2 left-2 right-2 z-20 rounded-xl px-3 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
@@ -347,126 +361,211 @@
     //     CITY_MATERIALS.setTexture(cle, typeCarte, url, options).
     //     Aucune géométrie n'a besoin d'être reconstruite.
     // =========================================================================
+    // =========================================================================
+    // 1B-2. REGISTRE DES ENVIRONNEMENTS HDRI (.EXR) & CYCLE JOUR / FIN DE JOURNÉE
+    //       (La nuit / NightSkyHDRI003 est réservée pour l'étape lampadaires)
+    // =========================================================================
+    const HDRI_REGISTRY = {
+      day: {
+        label: 'Journée — MorningSkyHDRI011B',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/MorningSkyHDRI011B_2K_HDR.exr',
+        preload: true
+      },
+      sunsetA: {
+        label: 'Fin de journée A — DaySkyHDRI069B',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/DaySkyHDRI069B_2K_HDR.exr',
+        preload: true
+      },
+      sunsetB: {
+        label: 'Fin de journée B — EveningSkyHDRI046B',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/EveningSkyHDRI046B_2K_HDR.exr',
+        preload: true
+      },
+      night: {
+        label: 'Nuit — NightSkyHDRI003 (étape ultérieure)',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/NightSkyHDRI003_2K_HDR.exr',
+        preload: false
+      }
+    };
+    window.HDRI_REGISTRY = HDRI_REGISTRY;
+
     const TEXTURE_REGISTRY = {
-      // --- A. SURFACES ROUTIÈRES (ASPHALTE / GOUDRON — PACKS R2 2K) ---
+      // --- A. SURFACES ROUTIÈRES (ASPHALTE / GOUDRON — PACKS R2 2K Road013B / Road013C / Road015B) ---
       asphalt_avenue: {
-        label: 'Asphalte — Grandes Avenues (Asphalt019)',
+        label: 'Asphalte — Grandes Avenues (Road013B)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 8, y: 8 },
+        roughness: 0.94,
+        metalness: 0.0,
+        uvScale: { x: 14, y: 14 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.0, y: 1.0 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.4, y: 1.4 },
+        aoMapIntensity: 0.75
       },
       asphalt_secondary: {
-        label: 'Asphalte — Rues Secondaires (Asphalt019)',
+        label: 'Asphalte — Rues Secondaires (Road013C)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 8, y: 8 },
+        roughness: 0.94,
+        metalness: 0.0,
+        uvScale: { x: 14, y: 14 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.0, y: 1.0 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.45, y: 1.45 },
+        aoMapIntensity: 0.75
       },
       asphalt_small: {
-        label: 'Asphalte — Petites Rues (Asphalt019)',
+        label: 'Asphalte — Petites Rues (Road013B pivoté)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 6, y: 6 },
-        uvRotation: 0,
+        roughness: 0.95,
+        metalness: 0.0,
+        uvScale: { x: 12, y: 12 },
+        uvRotation: Math.PI / 2,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.0, y: 1.0 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.4, y: 1.4 },
+        aoMapIntensity: 0.75
       },
       asphalt_intersection: {
-        label: 'Asphalte — Intersections (Asphalt019)',
+        label: 'Asphalte — Intersections (Road013B)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 10, y: 10 },
+        roughness: 0.93,
+        metalness: 0.0,
+        uvScale: { x: 16, y: 16 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.0, y: 1.0 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.35, y: 1.35 },
+        aoMapIntensity: 0.75
       },
       asphalt_worn: {
-        label: 'Asphalte — Variante Usée (Asphalt019)',
+        label: 'Asphalte — Variante Usée (Road013C)',
         category: 'road_surface',
-        color: 0xf1f5f9,
-        roughness: 0.96,
-        metalness: 0.03,
-        uvScale: { x: 8, y: 8 },
+        color: 0xe2e8f0,
+        roughness: 0.88,
+        metalness: 0.0,
+        uvScale: { x: 14, y: 14 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Asphalt019/Asphalt019_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.1, y: 1.1 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.35, y: 1.35 },
+        aoMapIntensity: 0.70
       },
       asphalt_cracked: {
-        label: 'Asphalte — Variante Fissurée (AsphaltDamage001)',
+        label: 'Asphalte — Variante Fissurée (Road015B)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 7, y: 7 },
+        roughness: 0.96,
+        metalness: 0.0,
+        uvScale: { x: 15, y: 15 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/AsphaltDamage001/AsphaltDamage001_2K-JPG_Roughness.jpg',
-          aoMap: null
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.25, y: 1.25 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.65, y: 1.65 },
+        aoMapIntensity: 0.75
       },
       asphalt_patched: {
-        label: 'Asphalte — Variante Réparée (Road015C)',
+        label: 'Asphalte — Variante Réparée (Road013C pivoté)',
         category: 'road_surface',
         color: 0xffffff,
-        roughness: 1.0,
-        metalness: 0.02,
-        uvScale: { x: 8, y: 8 },
+        roughness: 0.93,
+        metalness: 0.0,
+        uvScale: { x: 15, y: 15 },
+        uvRotation: Math.PI / 2,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_AmbientOcclusion.jpg'
+        },
+        normalScale: { x: 1.5, y: 1.5 },
+        aoMapIntensity: 0.75
+      },
+      asphalt_wet_13B: {
+        label: 'Asphalte Humide — Road013B',
+        category: 'road_surface',
+        isWetAsphalt: true,
+        color: 0xd8dee9,
+        roughness: 0.72,
+        metalness: 0.0,
+        envMapIntensity: 0.65,
+        uvScale: { x: 14, y: 14 },
         uvRotation: 0,
         maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_Roughness.jpg',
-          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015C/Road015C_2K-JPG_AmbientOcclusion.jpg'
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_AmbientOcclusion.jpg'
         },
-        normalScale: { x: 1.0, y: 1.0 },
-        aoMapIntensity: 1.0
+        normalScale: { x: 1.4, y: 1.4 },
+        aoMapIntensity: 0.75
+      },
+      asphalt_wet_13C: {
+        label: 'Asphalte Humide — Road013C',
+        category: 'road_surface',
+        isWetAsphalt: true,
+        color: 0xd8dee9,
+        roughness: 0.72,
+        metalness: 0.0,
+        envMapIntensity: 0.65,
+        uvScale: { x: 14, y: 14 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_AmbientOcclusion.jpg'
+        },
+        normalScale: { x: 1.45, y: 1.45 },
+        aoMapIntensity: 0.75
+      },
+      asphalt_wet_15B: {
+        label: 'Asphalte Humide — Road015B',
+        category: 'road_surface',
+        isWetAsphalt: true,
+        color: 0xd8dee9,
+        roughness: 0.74,
+        metalness: 0.0,
+        envMapIntensity: 0.60,
+        uvScale: { x: 15, y: 15 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Color.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_NormalGL.jpg',
+          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Roughness.jpg',
+          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_AmbientOcclusion.jpg'
+        },
+        normalScale: { x: 1.65, y: 1.65 },
+        aoMapIntensity: 0.75
       },
 
       // --- B. TROTTOIRS, BORDURES & SURFACES PIÉTONNES ---
@@ -1393,8 +1492,8 @@
     // =========================================================================
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a);
-    scene.fog = new THREE.Fog(0x0f172a, 1500, 3400);
+    scene.background = new THREE.Color(0x87ceeb);
+    scene.fog = new THREE.Fog(0x87ceeb, 1500, 3400);
 
     const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 4500);
     camera.position.set(0, 900, 900);
@@ -1402,6 +1501,11 @@
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    if (THREE.ACESFilmicToneMapping !== undefined) {
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+    }
     container.appendChild(renderer.domElement);
 
     // =========================================================================
@@ -1414,8 +1518,11 @@
       }
       const baseTextureCache = new Map();
       const textureCache = new Map();
+      const pendingTexturePromises = [];
       const materials = {};
       const maxAnisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy() || 1);
+
+
 
       function configureTexture(tex, cfg, mapType, isNonRepeating) {
         if (!tex) return null;
@@ -1451,11 +1558,32 @@
         let tex;
         if (!entry) {
           const clones = [];
-          const baseTex = textureLoader.load(url, (loadedTex) => {
-            loadedTex.needsUpdate = true;
-            clones.forEach(c => { c.needsUpdate = true; });
-          });
-          entry = { baseTex, clones, usedDirect: false };
+          let resolveLoad;
+          const loadPromise = new Promise(res => { resolveLoad = res; });
+          pendingTexturePromises.push(loadPromise);
+          const baseTex = textureLoader.load(
+            url,
+            (loadedTex) => {
+              const finalize = () => {
+                loadedTex.needsUpdate = true;
+                clones.forEach(c => {
+                  c.image = loadedTex.image;
+                  c.needsUpdate = true;
+                });
+                resolveLoad({ url, ok: true });
+              };
+              if (loadedTex.image && typeof loadedTex.image.decode === 'function') {
+                loadedTex.image.decode().catch(() => {}).then(finalize);
+              } else {
+                finalize();
+              }
+            },
+            undefined,
+            () => {
+              resolveLoad({ url, ok: false });
+            }
+          );
+          entry = { baseTex, clones, usedDirect: false, promise: loadPromise };
           baseTextureCache.set(url, entry);
         }
 
@@ -1617,6 +1745,7 @@
           color: cfg.color,
           roughness: cfg.roughness !== undefined ? cfg.roughness : 0.9,
           metalness: cfg.metalness !== undefined ? cfg.metalness : 0.0,
+          envMapIntensity: cfg.isWetAsphalt ? 0.85 : (cfg.category === 'road_surface' ? 0.22 : 0.28),
           transparent: Boolean(cfg.transparent),
           alphaTest: cfg.alphaTest !== undefined ? cfg.alphaTest : 0.0,
           depthWrite: cfg.depthWrite !== undefined ? cfg.depthWrite : true,
@@ -1646,6 +1775,31 @@
         }
 
         const mat = new THREE.MeshStandardMaterial(matParams);
+        if (cfg.isWetAsphalt) {
+          mat.onBeforeCompile = (shader) => {
+            shader.vertexShader = 'varying vec3 vWetWorldPos;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\nvWetWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+            );
+            shader.fragmentShader = 'varying vec3 vWetWorldPos;\n' + shader.fragmentShader
+              .replace(
+                '#include <roughnessmap_fragment>',
+                `#include <roughnessmap_fragment>
+                float wNoise = sin(vWetWorldPos.x * 0.085 + cos(vWetWorldPos.z * 0.068) * 2.1)
+                             * cos(vWetWorldPos.z * 0.078 - sin(vWetWorldPos.x * 0.058) * 1.9);
+                float wMask = smoothstep(-0.10, 0.58, wNoise);
+                diffuseColor.rgb *= mix(1.0, 0.62, wMask);
+                roughnessFactor = mix(roughnessFactor * 0.88, 0.24, wMask);`
+              )
+              .replace(
+                '#include <lights_fragment_end>',
+                `#include <lights_fragment_end>
+                float wetFresnel = pow(1.0 - clamp(dot(geometry.normal, geometry.viewDir), 0.0, 1.0), 4.0);
+                reflectedLight.indirectSpecular += vec3(0.08, 0.10, 0.14) * wetFresnel * wMask * 0.12;`
+              );
+          };
+          mat.customProgramCacheKey = () => 'wet_asphalt_v2';
+        }
         mat.userData = { registryKey: key, category: cfg.category, label: cfg.label };
         return mat;
       }
@@ -1714,6 +1868,20 @@
             uvScale: TEXTURE_REGISTRY[k].uvScale,
             maps: { ...TEXTURE_REGISTRY[k].maps }
           }));
+        },
+        whenReady(onProgress) {
+          const total = pendingTexturePromises.length;
+          if (total === 0) {
+            if (onProgress) onProgress(1, 1);
+            return Promise.resolve();
+          }
+          let done = 0;
+          const wrapped = pendingTexturePromises.map(p => p.then(() => {
+            done++;
+            if (onProgress) onProgress(done, total);
+          }));
+          const timeout = new Promise(res => setTimeout(res, 12000));
+          return Promise.race([Promise.all(wrapped), timeout]);
         }
       };
     })();
@@ -2029,9 +2197,12 @@
       };
     })();
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.74));
-    const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
-    dirLight.position.set(450, 900, 350);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.45);
+    scene.add(ambientLight);
+    const hemiLight = new THREE.HemisphereLight(0xbae6fd, 0x334155, 0.45);
+    scene.add(hemiLight);
+    const dirLight = new THREE.DirectionalLight(0xfffbeb, 0.88);
+    dirLight.position.set(320, 780, 260);
     scene.add(dirLight);
 
     const roadsGroup = new THREE.Group();
@@ -2068,31 +2239,78 @@
         asphalt_intersection: [],
         asphalt_worn: [],
         asphalt_cracked: [],
-        asphalt_patched: []
+        asphalt_patched: [],
+        asphalt_wet_13B: [],
+        asphalt_wet_13C: [],
+        asphalt_wet_15B: []
       };
 
-      function pickSegmentAsphaltVariant(roadType, segIndex, axisIndex) {
-        // Assignation déterministe de variantes (usée, fissurée, réparée) tout en gardant le rendu neutre par défaut
-        if (roadType === 'AVENUE') {
-          if ((segIndex + axisIndex) % 7 === 0) return 'asphalt_worn';
-          return 'asphalt_avenue';
-        }
-        if (roadType === 'SECONDARY') {
-          if ((segIndex + axisIndex) % 11 === 0) return 'asphalt_cracked';
-          if ((segIndex + axisIndex) % 13 === 0) return 'asphalt_patched';
-          return 'asphalt_secondary';
-        }
-        if ((segIndex + axisIndex) % 9 === 0) return 'asphalt_cracked';
-        if ((segIndex + axisIndex) % 10 === 0) return 'asphalt_patched';
-        return 'asphalt_small';
+      function getRoadDistrict(x) {
+        if (x < -200) return 'Q1';
+        if (x > 200) return 'Q3';
+        return 'Q2';
       }
 
-      // Intersections exactes (nsRoad.width × ewRoad.width)
+      function toWetIfSelected(dryVariant, isWet) {
+        if (!isWet) return dryVariant;
+        if (dryVariant === 'asphalt_cracked') return 'asphalt_wet_15B';
+        if (dryVariant === 'asphalt_secondary' || dryVariant === 'asphalt_patched' || dryVariant === 'asphalt_worn') {
+          return 'asphalt_wet_13C';
+        }
+        return 'asphalt_wet_13B';
+      }
+
+      function pickSegmentAsphaltVariant(roadType, segIndex, axisIndex, sampleX) {
+        const distId = getRoadDistrict(sampleX);
+        const h = Math.abs((segIndex * 7 + axisIndex * 13 + (distId === 'Q1' ? 1 : distId === 'Q2' ? 3 : 5)) % 20);
+        const wetHash = Math.abs((segIndex * 17 + axisIndex * 23 + 7) % 20);
+
+        let dryVariant;
+        let isWet = false;
+        if (distId === 'Q1') {
+          // Q1 Gratte-ciel : ~55% Road013B, ~30% Road013C, ~15% Road015B — principalement humide (~75%)
+          if (h < 11) dryVariant = roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
+          else if (h < 17) dryVariant = h % 2 === 0 ? 'asphalt_patched' : 'asphalt_worn';
+          else dryVariant = 'asphalt_cracked';
+          isWet = wetHash < 15;
+        } else if (distId === 'Q2') {
+          // Q2 Immeubles anciens : ~50% Road013C, ~25% Road013B, ~25% Road015B — principalement sec (~20% humide)
+          if (h < 10) dryVariant = h % 3 === 0 ? 'asphalt_worn' : (h % 2 === 0 ? 'asphalt_secondary' : 'asphalt_patched');
+          else if (h < 15) dryVariant = roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
+          else dryVariant = 'asphalt_cracked';
+          isWet = wetHash < 4;
+        } else {
+          // Q3 Résidentiel : ~50% Road015B, ~30% Road013B, ~20% Road013C — mélange naturel (~50% humide / ~50% sec)
+          if (h < 10) dryVariant = 'asphalt_cracked';
+          else if (h < 16) dryVariant = roadType === 'AVENUE' ? 'asphalt_avenue' : 'asphalt_small';
+          else dryVariant = h % 2 === 0 ? 'asphalt_patched' : 'asphalt_secondary';
+          isWet = wetHash < 10;
+        }
+        return toWetIfSelected(dryVariant, isWet);
+      }
+
+      // Intersections exactes (nsRoad.width × ewRoad.width) mélangées par quartier (sec / humide)
       for (let i = 0; i < ns.length; i++) {
         const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
         for (let j = 0; j < ew.length; j++) {
           const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
-          roadPartsByVariant.asphalt_intersection.push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
+          const h = (i * 11 + j * 17) % 10;
+          const wetH = (i * 19 + j * 29) % 20;
+          const distId = getRoadDistrict(ns[i].x);
+          let v = 'asphalt_intersection';
+          let isWet = false;
+          if (distId === 'Q1') {
+            v = h < 6 ? 'asphalt_intersection' : (h < 9 ? 'asphalt_patched' : 'asphalt_cracked');
+            isWet = wetH < 15;
+          } else if (distId === 'Q2') {
+            v = h < 5 ? 'asphalt_patched' : (h < 8 ? 'asphalt_intersection' : 'asphalt_cracked');
+            isWet = wetH < 4;
+          } else {
+            v = h < 5 ? 'asphalt_cracked' : (h < 8 ? 'asphalt_intersection' : 'asphalt_patched');
+            isWet = wetH < 10;
+          }
+          v = toWetIfSelected(v, isWet);
+          roadPartsByVariant[v].push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
         }
       }
 
@@ -2103,7 +2321,7 @@
           const z1 = ew[j].z + CITY_CONFIG.roadTypes[ew[j].type].width / 2;
           const z2 = ew[j + 1].z - CITY_CONFIG.roadTypes[ew[j + 1].type].width / 2;
           if (z2 > z1) {
-            const variant = pickSegmentAsphaltVariant(ns[i].type, j, i);
+            const variant = pickSegmentAsphaltVariant(ns[i].type, j, i, ns[i].x);
             roadPartsByVariant[variant].push({ x: ns[i].x, z: (z1 + z2) / 2, w: nw, d: z2 - z1 });
           }
         }
@@ -2116,8 +2334,9 @@
           const x1 = ns[i].x + CITY_CONFIG.roadTypes[ns[i].type].width / 2;
           const x2 = ns[i + 1].x - CITY_CONFIG.roadTypes[ns[i + 1].type].width / 2;
           if (x2 > x1) {
-            const variant = pickSegmentAsphaltVariant(ew[j].type, i, j + 20);
-            roadPartsByVariant[variant].push({ x: (x1 + x2) / 2, z: ew[j].z, w: x2 - x1, d: ewW });
+            const midX = (x1 + x2) / 2;
+            const variant = pickSegmentAsphaltVariant(ew[j].type, i, j + 20, midX);
+            roadPartsByVariant[variant].push({ x: midX, z: ew[j].z, w: x2 - x1, d: ewW });
           }
         }
       }
@@ -3241,11 +3460,253 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     });
 
-    function animate() {
+    // =========================================================================
+    // 6. ENVIRONNEMENT HDRI (.EXR) & CYCLE JOURNÉE / FIN DE JOURNÉE (1 MINUTE)
+    // =========================================================================
+    const ENVIRONMENT_MANAGER = (() => {
+      const envTargets = {};
+      let activeEnvKey = null;
+
+      function loadSingleEXR(key, url, pmrem) {
+        return new Promise(resolve => {
+          if (typeof THREE.EXRLoader !== 'function') {
+            resolve(null);
+            return;
+          }
+          const loader = new THREE.EXRLoader();
+          if (typeof loader.setDataType === 'function' && THREE.HalfFloatType !== undefined) {
+            loader.setDataType(THREE.HalfFloatType);
+          }
+          if (typeof loader.setCrossOrigin === 'function') {
+            loader.setCrossOrigin('anonymous');
+          }
+          loader.load(
+            url,
+            (exrTex) => {
+              try {
+                const rt = pmrem.fromEquirectangular(exrTex);
+                envTargets[key] = rt;
+              } catch (e) {
+                console.warn('PMREM conversion warning for', key, e);
+              } finally {
+                if (exrTex && typeof exrTex.dispose === 'function') exrTex.dispose();
+                resolve(envTargets[key] || null);
+              }
+            },
+            undefined,
+            (err) => {
+              console.warn('EXR load warning for', key, err);
+              resolve(null);
+            }
+          );
+        });
+      }
+
+      async function preloadDayAndSunset(onProgress) {
+        const keysToLoad = Object.keys(HDRI_REGISTRY).filter(k => HDRI_REGISTRY[k].preload);
+        if (keysToLoad.length === 0) return;
+
+        let pmrem = null;
+        try {
+          pmrem = new THREE.PMREMGenerator(renderer);
+          if (typeof pmrem.compileEquirectangularShader === 'function') {
+            pmrem.compileEquirectangularShader();
+          }
+          // Chargement séquentiel pour éviter tout pic mémoire GPU sur iPhone
+          for (let i = 0; i < keysToLoad.length; i++) {
+            const k = keysToLoad[i];
+            await loadSingleEXR(k, HDRI_REGISTRY[k].url, pmrem);
+            if (onProgress) onProgress(i + 1, keysToLoad.length);
+          }
+        } catch (e) {
+          console.warn('PMREM init warning:', e);
+        } finally {
+          if (pmrem && typeof pmrem.dispose === 'function') pmrem.dispose();
+        }
+        applyEnvironment('day');
+      }
+
+      function applyEnvironment(key) {
+        if (activeEnvKey === key) return;
+        const rt = envTargets[key];
+        if (rt && rt.texture) {
+          scene.environment = rt.texture;
+          activeEnvKey = key;
+        }
+      }
+
+      return {
+        preloadDayAndSunset,
+        applyEnvironment,
+        getActiveKey: () => activeEnvKey,
+        hasEnv: (key) => Boolean(envTargets[key])
+      };
+    })();
+    window.ENVIRONMENT_MANAGER = ENVIRONMENT_MANAGER;
+
+    const TIME_OF_DAY = (() => {
+      const CYCLE_DURATION_SEC = 60.0; // Cycle complet 1 minute (30s Jour -> Fin de journée, 30s retour)
+      let elapsedSec = 0;
+      let paused = false;
+      let lastTimeMs = null;
+      let manualPhase = null; // 0 = journée, 1 = fin de journée
+
+      const daySky = new THREE.Color(0x87ceeb);
+      const goldenSky = new THREE.Color(0xf4a261);
+      const sunsetSky = new THREE.Color(0xc96444);
+      const tmpSky = new THREE.Color();
+
+      const dayDirCol = new THREE.Color(0xfffbeb);
+      const sunsetDirCol = new THREE.Color(0xff8c42);
+      const tmpDirCol = new THREE.Color();
+
+      const dayAmbCol = new THREE.Color(0xffffff);
+      const sunsetAmbCol = new THREE.Color(0xfdba74);
+      const tmpAmbCol = new THREE.Color();
+
+      const dayHemiSky = new THREE.Color(0xbae6fd);
+      const sunsetHemiSky = new THREE.Color(0xfb923c);
+      const dayHemiGround = new THREE.Color(0x334155);
+      const sunsetHemiGround = new THREE.Color(0x1e1b4b);
+
+      function applyPhase(t, cycleIndex) {
+        // t in [0, 1] : 0 = pleine journée, 1 = fin de journée / coucher de soleil
+        const smooth = t * t * (3 - 2 * t);
+
+        // Ciel & brouillard progressifs
+        if (smooth < 0.6) {
+          tmpSky.copy(daySky).lerp(goldenSky, smooth / 0.6);
+        } else {
+          tmpSky.copy(goldenSky).lerp(sunsetSky, (smooth - 0.6) / 0.4);
+        }
+        scene.background.copy(tmpSky);
+        if (scene.fog) scene.fog.color.copy(tmpSky);
+
+        // Soleil : descente progressive vers l'horizon ouest-nord-ouest
+        const sunX = 320 - smooth * 900;
+        const sunY = 780 - smooth * 590;
+        const sunZ = 260 - smooth * 580;
+        dirLight.position.set(sunX, sunY, sunZ);
+
+        tmpDirCol.copy(dayDirCol).lerp(sunsetDirCol, smooth);
+        dirLight.color.copy(tmpDirCol);
+        // Légère hausse dorée à mi-descente puis adoucissement
+        dirLight.intensity = 0.88 + Math.sin(smooth * Math.PI) * 0.24 - smooth * 0.10;
+
+        // Lumières ambiante & hémisphérique
+        tmpAmbCol.copy(dayAmbCol).lerp(sunsetAmbCol, smooth);
+        ambientLight.color.copy(tmpAmbCol);
+        ambientLight.intensity = 0.45 - smooth * 0.12;
+
+        hemiLight.color.copy(dayHemiSky).lerp(sunsetHemiSky, smooth);
+        hemiLight.groundColor.copy(dayHemiGround).lerp(sunsetHemiGround, smooth);
+        hemiLight.intensity = 0.45 - smooth * 0.08;
+
+        // Alternance entre les 2 HDRI de fin de journée (sunsetA / sunsetB) d'un cycle à l'autre
+        const sunsetKey = (cycleIndex % 2 === 0) ? 'sunsetA' : 'sunsetB';
+        const targetEnv = smooth < 0.5 ? 'day' : (ENVIRONMENT_MANAGER.hasEnv(sunsetKey) ? sunsetKey : 'day');
+        ENVIRONMENT_MANAGER.applyEnvironment(targetEnv);
+
+        // Exposition subtilement adaptée pour une transition HDRI fluide
+        if (renderer.toneMappingExposure !== undefined) {
+          const crossfadeDip = 1.0 - Math.exp(-Math.pow((smooth - 0.5) * 9.0, 2)) * 0.08;
+          renderer.toneMappingExposure = (1.06 - smooth * 0.06) * crossfadeDip;
+        }
+      }
+
+      function update(nowMs) {
+        if (lastTimeMs === null) lastTimeMs = nowMs;
+        const dt = Math.min(0.1, (nowMs - lastTimeMs) / 1000);
+        lastTimeMs = nowMs;
+
+        if (!paused && manualPhase === null) {
+          elapsedSec += dt;
+        }
+
+        const cycleIndex = Math.floor(elapsedSec / CYCLE_DURATION_SEC);
+        const raw = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC; // 0..1
+        // Ping-pong : 0..0.5 (Jour -> Fin de journée), 0.5..1 (Fin de journée -> Jour)
+        const autoPhase = raw <= 0.5 ? (raw * 2.0) : (2.0 - raw * 2.0);
+        const phase = manualPhase !== null ? manualPhase : autoPhase;
+
+        applyPhase(phase, cycleIndex);
+      }
+
+      // Initialiser immédiatement l'état Journée (t = 0)
+      applyPhase(0, 0);
+
+      return {
+        cycleDurationSec: CYCLE_DURATION_SEC,
+        update,
+        setPhase(p) { manualPhase = Math.max(0, Math.min(1, p)); applyPhase(manualPhase, 0); },
+        setAuto() { manualPhase = null; },
+        setPaused(p) { paused = Boolean(p); },
+        getState() {
+          const cycleIndex = Math.floor(elapsedSec / CYCLE_DURATION_SEC);
+          const raw = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC;
+          const phase = manualPhase !== null ? manualPhase : (raw <= 0.5 ? raw * 2 : 2 - raw * 2);
+          return { phase: Number(phase.toFixed(3)), cycleIndex, activeEnv: ENVIRONMENT_MANAGER.getActiveKey(), paused };
+        }
+      };
+    })();
+    window.TIME_OF_DAY = TIME_OF_DAY;
+
+    let animationStarted = false;
+    function animate(nowMs) {
       requestAnimationFrame(animate);
+      TIME_OF_DAY.update(nowMs || performance.now());
       renderer.render(scene, camera);
     }
-    animate();
+
+    (function startAfterPreload() {
+      const overlay = document.getElementById('loading-overlay');
+      const bar = document.getElementById('loading-bar');
+      const statusEl = document.getElementById('loading-status');
+
+      let texPct = 0;
+      let hdriPct = 0;
+      function updateLoadingUI(label) {
+        const totalPct = Math.round(texPct * 0.65 + hdriPct * 0.35);
+        if (bar) bar.style.width = totalPct + '%';
+        if (statusEl) statusEl.textContent = `${label} (${totalPct}%)`;
+      }
+
+      const texReady = CITY_MATERIALS.whenReady((done, total) => {
+        texPct = Math.round((done / Math.max(1, total)) * 100);
+        updateLoadingUI('Préparation des textures');
+      });
+
+      const hdriReady = ENVIRONMENT_MANAGER.preloadDayAndSunset((done, total) => {
+        hdriPct = Math.round((done / Math.max(1, total)) * 100);
+        updateLoadingUI('Préparation de l\'éclairage HDRI');
+      });
+
+      Promise.all([texReady, hdriReady]).catch(() => {}).then(() => {
+        const revealScene = () => {
+          if (overlay) {
+            overlay.style.opacity = '0';
+            overlay.style.pointerEvents = 'none';
+            setTimeout(() => { overlay.style.display = 'none'; }, 250);
+          }
+          if (!animationStarted) {
+            animationStarted = true;
+            requestAnimationFrame(animate);
+          }
+        };
+        try {
+          TIME_OF_DAY.setPhase(0);
+          TIME_OF_DAY.setAuto();
+          renderer.render(scene, camera);
+          requestAnimationFrame(() => {
+            try { renderer.render(scene, camera); } catch (e) {}
+            requestAnimationFrame(revealScene);
+          });
+        } catch (err) {
+          console.error('Render init warning:', err);
+          revealScene();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
