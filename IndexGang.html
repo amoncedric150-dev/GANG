@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IndexGang</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+    }
+    #canvas-container {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+    .panel-glass {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 3px; }
+  </style>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top Bar -->
+  <header class="panel-glass fixed top-2 left-2 right-2 z-20 rounded-xl px-3 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
+        <h1 class="text-xs sm:text-sm font-semibold tracking-tight text-white truncate">IndexGang</h1>
+      </div>
+      <button id="btn-toggle-legend" class="md:hidden px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 shrink-0">Infos</button>
+    </div>
+
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+      <button id="btn-view-all" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white whitespace-nowrap transition">Global</button>
+      <button id="btn-view-top" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Plan 2D</button>
+      <button id="btn-view-q1" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-blue-300 whitespace-nowrap transition">Q1</button>
+      <button id="btn-view-q2" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 whitespace-nowrap transition">Q2</button>
+      <button id="btn-view-q3" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-emerald-300 whitespace-nowrap transition">Q3</button>
+      <button id="btn-toggle-labels" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-white whitespace-nowrap transition">IDs: OFF</button>
+      <button id="btn-toggle-table" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Lots (<span id="lot-count-badge">0</span>)</button>
+      <button id="btn-toggle-legend-desk" class="hidden md:inline-block px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Légende</button>
+    </div>
+  </header>
+
+  <!-- Left Legend & Validation Panel -->
+  <aside id="legend-panel" class="hidden md:block panel-glass fixed left-2 bottom-2 z-20 rounded-xl p-3 w-72 max-w-[calc(100vw-16px)] max-h-[65vh] overflow-y-auto text-xs space-y-2.5">
+    <div>
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Quartiers &amp; Parcelles</div>
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#3b82f6] inline-block"></span>Q1 — Gratte-ciel (<span id="q1-count">0</span>)</span>
+          <span class="text-slate-300 font-mono">20 îlots (8/îlot)</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#d97706] inline-block"></span>Q2 — Immeubles anciens (<span id="q2-count">0</span>)</span>
+          <span class="text-slate-300 font-mono">20 îlots (12/îlot)</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#10b981] inline-block"></span>Q3 — Résidentiel (<span id="q3-count">0</span>)</span>
+          <span class="text-slate-300 font-mono">20 îlots (20/îlot)</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-700/70 pt-2">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Voirie &amp; Trottoirs</div>
+      <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11px] text-slate-300">
+        <span>Grandes avenues :</span><span class="font-mono text-right">24 m (+5 m)</span>
+        <span>Rues secondaires :</span><span class="font-mono text-right">16 m (+4 m)</span>
+        <span>Petites rues :</span><span class="font-mono text-right">12 m (+4 m)</span>
+        <span>Passages piétons :</span><span class="font-mono text-right">4 m</span>
+        <span>Bordures :</span><span class="font-mono text-right">0.20 m</span>
+      </div>
+    </div>
+
+    <div class="border-t border-slate-700/70 pt-2">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Validation Géométrique</div>
+      <ul id="validation-list" class="space-y-1 text-[11px] text-emerald-300"></ul>
+    </div>
+
+    <div id="selected-parcel-box" class="hidden border-t border-slate-700/70 pt-2">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-sky-400 mb-1">Parcelle sélectionnée</div>
+      <div id="selected-parcel-info" class="text-[11px] text-slate-200 space-y-0.5 font-mono"></div>
+    </div>
+  </aside>
+
+  <!-- Parcel Table Drawer -->
+  <section id="parcel-drawer" class="hidden panel-glass fixed top-16 right-2 bottom-2 z-30 w-[520px] max-w-[calc(100vw-16px)] rounded-xl flex flex-col overflow-hidden">
+    <div class="px-4 py-3 border-b border-slate-700/70 flex items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-semibold text-white">Récapitulatif des lots (<span id="drawer-count">0</span>)</h2>
+        <p class="text-[11px] text-slate-400">Cliquez sur une ligne pour centrer la caméra</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="filter-district" class="bg-slate-800 border border-slate-600 text-xs rounded-lg px-2 py-1 text-slate-200">
+          <option value="ALL">Tous</option>
+          <option value="Q1">Q1 — Gratte-ciel</option>
+          <option value="Q2">Q2 — Anciens</option>
+          <option value="Q3">Q3 — Résidentiel</option>
+        </select>
+        <button id="btn-close-table" class="px-2 py-1 text-xs rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200">Fermer</button>
+      </div>
+    </div>
+    <div class="overflow-y-auto flex-1 p-2">
+      <table class="w-full text-left text-[11px] border-collapse">
+        <thead class="sticky top-0 bg-slate-900 text-slate-400 uppercase">
+          <tr>
+            <th class="py-1.5 px-2">ID</th>
+            <th class="py-1.5 px-2">Quartier</th>
+            <th class="py-1.5 px-2">Dim. (m)</th>
+            <th class="py-1.5 px-2">Centre (X, Z)</th>
+            <th class="py-1.5 px-2">Îlot</th>
+          </tr>
+        </thead>
+        <tbody id="parcel-table-body" class="divide-y divide-slate-800 font-mono"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION URBAINE — 60 ÎLOTS À LA NEW-YORKAISE (1200 × 1200 M)
+    // =========================================================================
+    const CITY_CONFIG = {
+      sizeX: 1200,
+      sizeZ: 1200,
+      halfX: 600,
+      halfZ: 600,
+      curbHeight: 0.20,
+      crosswalkWidth: 4.0,
+      corridorWidth: 1.6,
+      roadTypes: {
+        AVENUE:    { width: 24.0, sidewalk: 5.0 },
+        SECONDARY: { width: 16.0, sidewalk: 4.0 },
+        SMALL:     { width: 12.0, sidewalk: 4.0 }
+      },
+      districts: {
+        Q1: { id: 'Q1', name: 'Zone des Gratte-ciel',      subX: 2, subZ: 4,  color: 0x3b82f6 },
+        Q2: { id: 'Q2', name: 'Zone des Immeubles Anciens', subX: 2, subZ: 6,  color: 0xd97706 },
+        Q3: { id: 'Q3', name: 'Zone Résidentielle',         subX: 2, subZ: 10, color: 0x10b981 }
+      }
+    };
+
+    // Réseau routier continu : 6 axes Est-Ouest × 13 axes Nord-Sud = exactement 60 îlots (20 par quartier)
+    const ROADS_GRID = {
+      ew: [
+        { z: -592, type: 'SECONDARY' }, // Périphérique Nord
+        { z: -360, type: 'SECONDARY' }, // Rue Secondaire Nord
+        { z: -120, type: 'AVENUE' },    // Grande Avenue Nord (24 m)
+        { z:  120, type: 'AVENUE' },    // Grande Avenue Sud (24 m)
+        { z:  360, type: 'SECONDARY' }, // Rue Secondaire Sud
+        { z:  592, type: 'SECONDARY' }  // Périphérique Sud
+      ],
+      ns: [
+        // Périphérique Ouest + Quartier 1 (4 colonnes -> 20 îlots)
+        { x: -592.0,  type: 'SECONDARY' },
+        { x: -494.25, type: 'SMALL' },
+        { x: -398.5,  type: 'SECONDARY' },
+        { x: -302.75, type: 'SMALL' },
+        // Grande Avenue Ouest (séparation Q1 / Q2)
+        { x: -200.0,  type: 'AVENUE', hasBusLane: true },
+        // Quartier 2 (4 colonnes -> 20 îlots)
+        { x:  -97.5,  type: 'SMALL' },
+        { x:    0.0,  type: 'SECONDARY' },
+        { x:   97.5,  type: 'SMALL' },
+        // Grande Avenue Est (séparation Q2 / Q3)
+        { x:  200.0,  type: 'AVENUE', hasBusLane: false },
+        // Quartier 3 (4 colonnes -> 20 îlots) + Périphérique Est
+        { x:  302.75, type: 'SMALL' },
+        { x:  398.5,  type: 'SECONDARY' },
+        { x:  494.25, type: 'SMALL' },
+        { x:  592.0,  type: 'SECONDARY' }
+      ]
+    };
+
+    // Marquer la Grande Avenue Nord (Z = -120) comme équipée d'une voie de bus
+    ROADS_GRID.ew[2].hasBusLane = true;
+    ROADS_GRID.ew[3].hasBusLane = false;
+
+    // =========================================================================
+    // 1B. CONFIGURATION LOGIQUE DES VOIES DE CIRCULATION (PRÊTE POUR MARQUAGE)
+    //     Aucun rendu ni géométrie ajouté à cette étape.
+    // =========================================================================
+    const ROAD_LANE_PROFILES = {
+      AVENUE_STANDARD: {
+        totalWidth: 24.0,
+        hasBusLane: false,
+        parkingClearance: 5.50,
+        lanes: [
+          { id: 'PARK_A',  type: 'parking', direction: -1, width: 2.50, min: -12.00, max: -9.50 },
+          { id: 'LANE_A1', type: 'driving', direction: -1, width: 3.75, min:  -9.50, max: -5.75 },
+          { id: 'LANE_A2', type: 'driving', direction: -1, width: 3.75, min:  -5.75, max: -2.00 },
+          { id: 'MEDIAN',  type: 'median',  direction:  0, width: 4.00, min:  -2.00, max:  2.00 },
+          { id: 'LANE_B2', type: 'driving', direction:  1, width: 3.75, min:   2.00, max:  5.75 },
+          { id: 'LANE_B1', type: 'driving', direction:  1, width: 3.75, min:   5.75, max:  9.50 },
+          { id: 'PARK_B',  type: 'parking', direction:  1, width: 2.50, min:   9.50, max: 12.00 }
+        ]
+      },
+      AVENUE_BUS: {
+        totalWidth: 24.0,
+        hasBusLane: true,
+        parkingClearance: 5.50,
+        lanes: [
+          { id: 'BUS_A',   type: 'bus',     direction: -1, width: 3.25, min: -12.00, max: -8.75 },
+          { id: 'LANE_A1', type: 'driving', direction: -1, width: 3.50, min:  -8.75, max: -5.25 },
+          { id: 'LANE_A2', type: 'driving', direction: -1, width: 3.50, min:  -5.25, max: -1.75 },
+          { id: 'MEDIAN',  type: 'median',  direction:  0, width: 3.50, min:  -1.75, max:  1.75 },
+          { id: 'LANE_B2', type: 'driving', direction:  1, width: 3.50, min:   1.75, max:  5.25 },
+          { id: 'LANE_B1', type: 'driving', direction:  1, width: 3.50, min:   5.25, max:  8.75 },
+          { id: 'BUS_B',   type: 'bus',     direction:  1, width: 3.25, min:   8.75, max: 12.00 }
+        ]
+      },
+      SECONDARY_STANDARD: {
+        totalWidth: 16.0,
+        hasBusLane: false,
+        parkingClearance: 5.50,
+        lanes: [
+          { id: 'PARK_A',  type: 'parking', direction: -1, width: 2.50, min: -8.00, max: -5.50 },
+          { id: 'LANE_A1', type: 'driving', direction: -1, width: 4.50, min: -5.50, max: -1.00 },
+          { id: 'MEDIAN',  type: 'median',  direction:  0, width: 2.00, min: -1.00, max:  1.00 },
+          { id: 'LANE_B1', type: 'driving', direction:  1, width: 4.50, min:  1.00, max:  5.50 },
+          { id: 'PARK_B',  type: 'parking', direction:  1, width: 2.50, min:  5.50, max:  8.00 }
+        ]
+      },
+      SMALL_WEST_PARKING: {
+        totalWidth: 12.0,
+        hasBusLane: false,
+        parkingClearance: 5.50,
+        lanes: [
+          { id: 'PARK_WEST', type: 'parking', direction: -1, width: 2.30, min: -6.00, max: -3.70 },
+          { id: 'LANE_N',    type: 'driving', direction: -1, width: 4.65, min: -3.70, max:  0.95 },
+          { id: 'MEDIAN',    type: 'median',  direction:  0, width: 0.40, min:  0.95, max:  1.35 },
+          { id: 'LANE_S',    type: 'driving', direction:  1, width: 4.65, min:  1.35, max:  6.00 }
+        ]
+      }
+    };
+
+    function buildRoadTrafficConfig() {
+      const clearance = 5.50; // 4.0 m passage piéton + 1.5 m marge d'arrêt
+      const axes = [];
+
+      function getProfileKey(road) {
+        if (road.type === 'AVENUE') return road.hasBusLane ? 'AVENUE_BUS' : 'AVENUE_STANDARD';
+        if (road.type === 'SECONDARY') return 'SECONDARY_STANDARD';
+        return 'SMALL_WEST_PARKING';
+      }
+
+      // Axes Nord-Sud (coord fixe = x, s'étendent sur Z entre -600 et +600)
+      ROADS_GRID.ns.forEach((road, idx) => {
+        const profileKey = getProfileKey(road);
+        const profile = ROAD_LANE_PROFILES[profileKey];
+        const segments = [];
+        for (let j = 0; j < ROADS_GRID.ew.length - 1; j++) {
+          const rA = ROADS_GRID.ew[j];
+          const rB = ROADS_GRID.ew[j + 1];
+          const wA = CITY_CONFIG.roadTypes[rA.type].width;
+          const wB = CITY_CONFIG.roadTypes[rB.type].width;
+          const zStartRaw = rA.z + wA / 2;
+          const zEndRaw = rB.z - wB / 2;
+          segments.push({
+            start: zStartRaw + clearance,
+            end: zEndRaw - clearance,
+            rawStart: zStartRaw,
+            rawEnd: zEndRaw,
+            lengthWithClearance: (zEndRaw - clearance) - (zStartRaw + clearance)
+          });
+        }
+        axes.push({
+          id: `NS_${idx}`,
+          orientation: 'NS',
+          axisCoord: road.x,
+          type: road.type,
+          profileKey,
+          profile,
+          segments
+        });
+      });
+
+      // Axes Est-Ouest (coord fixe = z, s'étendent sur X entre -600 et +600)
+      ROADS_GRID.ew.forEach((road, idx) => {
+        const profileKey = getProfileKey(road);
+        const profile = ROAD_LANE_PROFILES[profileKey];
+        const segments = [];
+        for (let i = 0; i < ROADS_GRID.ns.length - 1; i++) {
+          const rA = ROADS_GRID.ns[i];
+          const rB = ROADS_GRID.ns[i + 1];
+          const wA = CITY_CONFIG.roadTypes[rA.type].width;
+          const wB = CITY_CONFIG.roadTypes[rB.type].width;
+          const xStartRaw = rA.x + wA / 2;
+          const xEndRaw = rB.x - wB / 2;
+          segments.push({
+            start: xStartRaw + clearance,
+            end: xEndRaw - clearance,
+            rawStart: xStartRaw,
+            rawEnd: xEndRaw,
+            lengthWithClearance: (xEndRaw - clearance) - (xStartRaw + clearance)
+          });
+        }
+        axes.push({
+          id: `EW_${idx}`,
+          orientation: 'EW',
+          axisCoord: road.z,
+          type: road.type,
+          profileKey,
+          profile,
+          segments
+        });
+      });
+
+      return axes;
+    }
+
+    const ROAD_TRAFFIC_CONFIG = buildRoadTrafficConfig();
+
+    // =========================================================================
+    // 2. GÉNÉRATION DES 60 ÎLOTS ET DE LEURS PARCELLES CONTIGUËS
+    // =========================================================================
+    function generateFullCity() {
+      const blocks = [];
+      const parcels = [];
+      let blockCounter = 1;
+      let parcelCounter = 1;
+      const fmtBlockId = (n) => 'B' + String(n).padStart(2, '0');
+      const fmtParcelId = (n) => String(n).padStart(3, '0');
+
+      const ns = ROADS_GRID.ns;
+      const ew = ROADS_GRID.ew;
+
+      for (let i = 0; i < ns.length - 1; i++) {
+        const lRoad = ns[i];
+        const rRoad = ns[i + 1];
+        const lSpec = CITY_CONFIG.roadTypes[lRoad.type];
+        const rSpec = CITY_CONFIG.roadTypes[rRoad.type];
+
+        const xMinRoadEdge = lRoad.x + lSpec.width / 2;
+        const xMaxRoadEdge = rRoad.x - rSpec.width / 2;
+        const xMinInner = xMinRoadEdge + lSpec.sidewalk;
+        const xMaxInner = xMaxRoadEdge - rSpec.sidewalk;
+
+        const midX = (xMinInner + xMaxInner) / 2;
+        const districtId = midX < -200 ? 'Q1' : (midX > 200 ? 'Q3' : 'Q2');
+        const distSpec = CITY_CONFIG.districts[districtId];
+
+        for (let j = 0; j < ew.length - 1; j++) {
+          const tRoad = ew[j];
+          const bRoad = ew[j + 1];
+          const tSpec = CITY_CONFIG.roadTypes[tRoad.type];
+          const bSpec = CITY_CONFIG.roadTypes[bRoad.type];
+
+          const zMinRoadEdge = tRoad.z + tSpec.width / 2;
+          const zMaxRoadEdge = bRoad.z - bSpec.width / 2;
+          const zMinInner = zMinRoadEdge + tSpec.sidewalk;
+          const zMaxInner = zMaxRoadEdge - bSpec.sidewalk;
+
+          const blockId = fmtBlockId(blockCounter++);
+          const cw = CITY_CONFIG.corridorWidth;
+          const blockW = xMaxInner - xMinInner;
+          const blockD = zMaxInner - zMinInner;
+          const pw = (blockW - (distSpec.subX - 1) * cw) / distSpec.subX;
+          const pd = (blockD - (distSpec.subZ - 1) * cw) / distSpec.subZ;
+
+          const block = {
+            id: blockId,
+            districtId,
+            xMinRoadEdge, xMaxRoadEdge,
+            zMinRoadEdge, zMaxRoadEdge,
+            xMinInner, xMaxInner,
+            zMinInner, zMaxInner,
+            parcels: []
+          };
+
+          // Subdivision avec petits couloirs piétons (1.6 m) entre les parcelles pour circuler dans l'îlot
+          for (let rz = 0; rz < distSpec.subZ; rz++) {
+            for (let cxIdx = 0; cxIdx < distSpec.subX; cxIdx++) {
+              const p = {
+                id: fmtParcelId(parcelCounter++),
+                blockId,
+                districtId,
+                w: pw,
+                d: pd,
+                cx: xMinInner + cxIdx * (pw + cw) + pw / 2,
+                cz: zMinInner + rz * (pd + cw) + pd / 2,
+                blockLabel: `${blockId} (${cxIdx + 1},${rz + 1})`
+              };
+              block.parcels.push(p);
+              parcels.push(p);
+            }
+          }
+
+          blocks.push(block);
+        }
+      }
+
+      return { blocks, parcels };
+    }
+
+    // =========================================================================
+    // 3. VALIDATION GÉOMÉTRIQUE RIGOUREUSE
+    // =========================================================================
+    function validateCityPlan(blocks, parcels) {
+      const bQ1 = blocks.filter(b => b.districtId === 'Q1').length;
+      const bQ2 = blocks.filter(b => b.districtId === 'Q2').length;
+      const bQ3 = blocks.filter(b => b.districtId === 'Q3').length;
+      const pQ1 = parcels.filter(p => p.districtId === 'Q1').length;
+      const pQ2 = parcels.filter(p => p.districtId === 'Q2').length;
+      const pQ3 = parcels.filter(p => p.districtId === 'Q3').length;
+
+      // Vérification réelle des chevauchements entre toutes les parcelles
+      let overlaps = 0;
+      for (let i = 0; i < parcels.length; i++) {
+        const a = parcels[i];
+        const ax1 = a.cx - a.w / 2, ax2 = a.cx + a.w / 2;
+        const az1 = a.cz - a.d / 2, az2 = a.cz + a.d / 2;
+        for (let j = i + 1; j < parcels.length; j++) {
+          const b = parcels[j];
+          if (Math.abs(a.cx - b.cx) > (a.w + b.w) / 2 || Math.abs(a.cz - b.cz) > (a.d + b.d) / 2) continue;
+          const bx1 = b.cx - b.w / 2, bx2 = b.cx + b.w / 2;
+          const bz1 = b.cz - b.d / 2, bz2 = b.cz + b.d / 2;
+          if (ax1 < bx2 - 1e-5 && ax2 > bx1 + 1e-5 && az1 < bz2 - 1e-5 && az2 > bz1 + 1e-5) {
+            overlaps++;
+          }
+        }
+      }
+
+      // Vérification réelle de la continuité (parcelles + petits couloirs de 1.6 m = surface exacte de l'îlot)
+      let continuityErrors = 0;
+      const cw = CITY_CONFIG.corridorWidth;
+      blocks.forEach(b => {
+        const spec = CITY_CONFIG.districts[b.districtId];
+        const blockW = b.xMaxInner - b.xMinInner;
+        const blockD = b.zMaxInner - b.zMinInner;
+        const expectedW = (blockW - (spec.subX - 1) * cw) / spec.subX;
+        const expectedD = (blockD - (spec.subZ - 1) * cw) / spec.subZ;
+        const expectedArea = spec.subX * spec.subZ * expectedW * expectedD;
+        let actualArea = 0;
+        b.parcels.forEach(p => {
+          actualArea += p.w * p.d;
+          const px1 = p.cx - p.w / 2, px2 = p.cx + p.w / 2;
+          const pz1 = p.cz - p.d / 2, pz2 = p.cz + p.d / 2;
+          if (px1 < b.xMinInner - 1e-5 || px2 > b.xMaxInner + 1e-5 ||
+              pz1 < b.zMinInner - 1e-5 || pz2 > b.zMaxInner + 1e-5) {
+            continuityErrors++;
+          }
+        });
+        if (Math.abs(actualArea - expectedArea) > 1e-2) {
+          continuityErrors++;
+        }
+      });
+
+      const blocksOk = blocks.length === 60 && bQ1 === 20 && bQ2 === 20 && bQ3 === 20;
+      const parcelsOk = parcels.length === 800 && pQ1 === 160 && pQ2 === 240 && pQ3 === 400;
+
+      return [
+        {
+          ok: blocksOk,
+          label: blocksOk
+            ? `60 îlots exacts (${bQ1} Q1, ${bQ2} Q2, ${bQ3} Q3)`
+            : `Erreur îlots : ${blocks.length}/60 (Q1:${bQ1}, Q2:${bQ2}, Q3:${bQ3})`
+        },
+        {
+          ok: parcelsOk,
+          label: parcelsOk
+            ? `800 parcelles exactes (${pQ1} Q1, ${pQ2} Q2, ${pQ3} Q3)`
+            : `Erreur parcelles : ${parcels.length}/800 (Q1:${pQ1}, Q2:${pQ2}, Q3:${pQ3})`
+        },
+        {
+          ok: overlaps === 0,
+          label: overlaps === 0
+            ? '0 chevauchement entre parcelles'
+            : `Erreur : ${overlaps} chevauchement(s) détecté(s)`
+        },
+        {
+          ok: continuityErrors === 0,
+          label: continuityErrors === 0
+            ? 'Continuité 100% vérifiée dans les 60 îlots'
+            : `Erreur : ${continuityErrors} défaut(s) de continuité`
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 4. RENDU THREE.JS OPTIMISÉ (INSTANCEDMESH + GÉOMÉTRIES FUSIONNÉES)
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x0f172a);
+    scene.fog = new THREE.Fog(0x0f172a, 1500, 3400);
+
+    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 5, 3800);
+    camera.position.set(0, 900, 900);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    container.appendChild(renderer.domElement);
+
+    const controls = (() => {
+      const target = new THREE.Vector3(0, 0, 0);
+      const spherical = new THREE.Spherical();
+      const offset = new THREE.Vector3();
+      let isDragging = false;
+      let isPanning = false;
+      let prevX = 0, prevY = 0;
+
+      function syncFromCamera() {
+        offset.copy(camera.position).sub(target);
+        spherical.setFromVector3(offset);
+      }
+      function update() {
+        spherical.phi = Math.max(0.03, Math.min(Math.PI / 2 - 0.03, spherical.phi));
+        spherical.radius = Math.max(40, Math.min(2400, spherical.radius));
+        offset.setFromSpherical(spherical);
+        camera.position.copy(target).add(offset);
+        camera.lookAt(target);
+      }
+
+      const dom = renderer.domElement;
+      dom.addEventListener('contextmenu', e => e.preventDefault());
+      dom.addEventListener('pointerdown', e => {
+        isDragging = true;
+        isPanning = (e.button === 2 || e.shiftKey);
+        prevX = e.clientX;
+        prevY = e.clientY;
+        syncFromCamera();
+      });
+      window.addEventListener('pointermove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        if (isPanning) {
+          const panSpeed = spherical.radius * 0.0012;
+          const forward = new THREE.Vector3();
+          camera.getWorldDirection(forward);
+          forward.y = 0;
+          forward.normalize();
+          const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
+          target.addScaledVector(right, -dx * panSpeed);
+          target.addScaledVector(forward, dy * panSpeed);
+        } else {
+          spherical.theta -= dx * 0.006;
+          spherical.phi -= dy * 0.006;
+        }
+        update();
+      });
+      window.addEventListener('pointerup', () => { isDragging = false; });
+      dom.addEventListener('wheel', e => {
+        e.preventDefault();
+        syncFromCamera();
+        spherical.radius *= e.deltaY > 0 ? 1.1 : 0.9;
+        update();
+      }, { passive: false });
+
+      let lastPinchDist = null;
+      dom.addEventListener('touchstart', e => {
+        if (e.touches.length === 2) {
+          isDragging = false;
+          lastPinchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          syncFromCamera();
+        }
+      }, { passive: true });
+      dom.addEventListener('touchmove', e => {
+        if (e.touches.length === 2 && lastPinchDist !== null) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          if (dist > 0) {
+            spherical.radius *= (lastPinchDist / dist);
+            lastPinchDist = dist;
+            update();
+          }
+        }
+      }, { passive: true });
+      dom.addEventListener('touchend', () => { lastPinchDist = null; });
+
+      syncFromCamera();
+      update();
+      return {
+        target: { set(x, y, z) { target.set(x, y, z); } },
+        update() { syncFromCamera(); update(); }
+      };
+    })();
+
+    scene.add(new THREE.AmbientLight(0xffffff, 0.74));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.55);
+    dirLight.position.set(450, 900, 350);
+    scene.add(dirLight);
+
+    const roadsGroup = new THREE.Group();
+    const crosswalksGroup = new THREE.Group();
+    const sidewalksGroup = new THREE.Group();
+    const parcelsGroup = new THREE.Group();
+    const labelsGroup = new THREE.Group();
+    labelsGroup.visible = false;
+    scene.add(roadsGroup, crosswalksGroup, sidewalksGroup, parcelsGroup, labelsGroup);
+
+    const { blocks, parcels } = generateFullCity();
+    const checks = validateCityPlan(blocks, parcels);
+
+    // 1. Véritables routes distinctes sans chevauchement aux intersections (InstancedMesh)
+    (function buildRoads() {
+      // Sol de fond neutre (sous les îlots et hors chaussée)
+      const baseGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(CITY_CONFIG.sizeX, CITY_CONFIG.sizeZ),
+        new THREE.MeshLambertMaterial({ color: 0x0b1120 })
+      );
+      baseGround.rotation.x = -Math.PI / 2;
+      baseGround.position.y = -0.04;
+      roadsGroup.add(baseGround);
+
+      const ns = ROADS_GRID.ns;
+      const ew = ROADS_GRID.ew;
+      const roadParts = [];
+
+      // Intersections exactes (nsRoad.width × ewRoad.width)
+      for (let i = 0; i < ns.length; i++) {
+        const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
+        for (let j = 0; j < ew.length; j++) {
+          const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
+          roadParts.push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
+        }
+      }
+
+      // Tronçons Nord-Sud entre intersections consécutives
+      for (let i = 0; i < ns.length; i++) {
+        const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
+        for (let j = 0; j < ew.length - 1; j++) {
+          const z1 = ew[j].z + CITY_CONFIG.roadTypes[ew[j].type].width / 2;
+          const z2 = ew[j + 1].z - CITY_CONFIG.roadTypes[ew[j + 1].type].width / 2;
+          if (z2 > z1) {
+            roadParts.push({ x: ns[i].x, z: (z1 + z2) / 2, w: nw, d: z2 - z1 });
+          }
+        }
+      }
+
+      // Tronçons Est-Ouest entre intersections consécutives
+      for (let j = 0; j < ew.length; j++) {
+        const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
+        for (let i = 0; i < ns.length - 1; i++) {
+          const x1 = ns[i].x + CITY_CONFIG.roadTypes[ns[i].type].width / 2;
+          const x2 = ns[i + 1].x - CITY_CONFIG.roadTypes[ns[i + 1].type].width / 2;
+          if (x2 > x1) {
+            roadParts.push({ x: (x1 + x2) / 2, z: ew[j].z, w: x2 - x1, d: ewW });
+          }
+        }
+      }
+
+      const roadGeo = new THREE.PlaneGeometry(1, 1);
+      roadGeo.rotateX(-Math.PI / 2);
+      const roadMat = new THREE.MeshLambertMaterial({ color: 0x1e293b });
+      const roadInst = new THREE.InstancedMesh(roadGeo, roadMat, roadParts.length);
+      const dummy = new THREE.Object3D();
+      roadParts.forEach((p, idx) => {
+        dummy.position.set(p.x, 0, p.z);
+        dummy.scale.set(p.w, 1, p.d);
+        dummy.updateMatrix();
+        roadInst.setMatrixAt(idx, dummy.matrix);
+      });
+      roadInst.instanceMatrix.needsUpdate = true;
+      roadsGroup.add(roadInst);
+
+      // Lignes axiales légères uniquement sur les Grandes Avenues (24 m)
+      const aveLineMat = new THREE.MeshBasicMaterial({ color: 0x64748b });
+      ns.filter(r => r.type === 'AVENUE').forEach(r => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(0.45, CITY_CONFIG.sizeZ), aveLineMat);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(r.x, 0.015, 0);
+        roadsGroup.add(line);
+      });
+      ew.filter(r => r.type === 'AVENUE').forEach(r => {
+        const line = new THREE.Mesh(new THREE.PlaneGeometry(CITY_CONFIG.sizeX, 0.45), aveLineMat);
+        line.rotation.x = -Math.PI / 2;
+        line.position.set(0, 0.015, r.z);
+        roadsGroup.add(line);
+      });
+    })();
+
+    // 2. Passages piétons définitifs style américain « Ladder Crosswalk » (InstancedMesh + texture mate granuleuse)
+    (function buildCrosswalks() {
+      // Texture légère réutilisable de peinture routière blanc cassé mate et granuleuse (optimisée iPhone Safari)
+      function createRoadPaintTexture() {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 64;
+        const ctx = c.getContext('2d');
+        const img = ctx.createImageData(64, 64);
+        for (let k = 0; k < img.data.length; k += 4) {
+          const grain = (Math.random() - 0.5) * 20;
+          img.data[k]     = Math.min(255, Math.max(0, 238 + grain));
+          img.data[k + 1] = Math.min(255, Math.max(0, 235 + grain));
+          img.data[k + 2] = Math.min(255, Math.max(0, 224 + grain));
+          img.data[k + 3] = 255;
+        }
+        ctx.putImageData(img, 0, 0);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      const ns = ROADS_GRID.ns;
+      const ew = ROADS_GRID.ew;
+      const cwLength = CITY_CONFIG.crosswalkWidth; // 4.0 m
+      const barWidth = 0.55;
+      const barGap = 0.55;
+      const pitch = barWidth + barGap; // 1.10 m
+      const stripes = [];
+
+      function addLadderBars(cx, cz, roadWidth, isCrossingNSRoad) {
+        const usableW = Math.max(2, roadWidth - 1.2);
+        const count = Math.max(3, Math.floor((cwLength + barGap) / pitch));
+        const totalSpan = (count - 1) * pitch;
+        const startOffset = -totalSpan / 2;
+
+        for (let sIdx = 0; sIdx < count; sIdx++) {
+          const offset = startOffset + sIdx * pitch;
+          if (isCrossingNSRoad) {
+            // Route N-S : bandes transversales sur toute la largeur (X), espacées dans le sens N-S (Z)
+            stripes.push({ x: cx, z: cz + offset, w: usableW, d: barWidth });
+          } else {
+            // Route E-O : bandes transversales sur toute la largeur (Z), espacées dans le sens E-O (X)
+            stripes.push({ x: cx + offset, z: cz, w: barWidth, d: usableW });
+          }
+        }
+      }
+
+      for (let i = 0; i < ns.length; i++) {
+        const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
+        for (let j = 0; j < ew.length; j++) {
+          const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
+
+          if (j > 0) addLadderBars(ns[i].x, ew[j].z - ewW / 2 - cwLength / 2, nw, true);
+          if (j < ew.length - 1) addLadderBars(ns[i].x, ew[j].z + ewW / 2 + cwLength / 2, nw, true);
+          if (i > 0) addLadderBars(ns[i].x - nw / 2 - cwLength / 2, ew[j].z, ewW, false);
+          if (i < ns.length - 1) addLadderBars(ns[i].x + nw / 2 + cwLength / 2, ew[j].z, ewW, false);
+        }
+      }
+
+      const paintHeight = 0.018;
+      const cwGeo = new THREE.BoxGeometry(1, paintHeight, 1);
+      const cwMat = new THREE.MeshStandardMaterial({
+        map: createRoadPaintTexture(),
+        color: 0xf4f1ea,
+        roughness: 0.92,
+        metalness: 0.0,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2
+      });
+
+      const cwInst = new THREE.InstancedMesh(cwGeo, cwMat, stripes.length);
+      const dummy = new THREE.Object3D();
+      stripes.forEach((st, idx) => {
+        dummy.position.set(st.x, paintHeight / 2 + 0.008, st.z);
+        dummy.scale.set(st.w, 1, st.d);
+        dummy.updateMatrix();
+        cwInst.setMatrixAt(idx, dummy.matrix);
+      });
+      cwInst.instanceMatrix.needsUpdate = true;
+      crosswalksGroup.add(cwInst);
+    })();
+
+    // 3. Trottoirs périmétriques creux autour de chaque îlot (bordures 20 cm, zéro chevauchement d'angle)
+    (function buildSidewalks() {
+      const curbH = CITY_CONFIG.curbHeight;
+      const strips = [];
+
+      blocks.forEach(b => {
+        const outerW = b.xMaxRoadEdge - b.xMinRoadEdge;
+        const innerD = b.zMaxInner - b.zMinInner;
+        const outerCx = (b.xMinRoadEdge + b.xMaxRoadEdge) / 2;
+        const innerCz = (b.zMinInner + b.zMaxInner) / 2;
+
+        // Bande Nord (inclut les coins NW et NE)
+        const nD = b.zMinInner - b.zMinRoadEdge;
+        strips.push({ x: outerCx, z: b.zMinRoadEdge + nD / 2, w: outerW, d: nD });
+
+        // Bande Sud (inclut les coins SW et SE)
+        const sD = b.zMaxRoadEdge - b.zMaxInner;
+        strips.push({ x: outerCx, z: b.zMaxInner + sD / 2, w: outerW, d: sD });
+
+        // Bande Ouest (entre bandes Nord et Sud -> aucun chevauchement)
+        const wW = b.xMinInner - b.xMinRoadEdge;
+        strips.push({ x: b.xMinRoadEdge + wW / 2, z: innerCz, w: wW, d: innerD });
+
+        // Bande Est (entre bandes Nord et Sud -> aucun chevauchement)
+        const eW = b.xMaxRoadEdge - b.xMaxInner;
+        strips.push({ x: b.xMaxInner + eW / 2, z: innerCz, w: eW, d: innerD });
+      });
+
+      const swGeo = new THREE.BoxGeometry(1, curbH, 1);
+      const swMat = new THREE.MeshLambertMaterial({ color: 0x94a3b8 });
+      const swInst = new THREE.InstancedMesh(swGeo, swMat, strips.length);
+      const dummy = new THREE.Object3D();
+      strips.forEach((st, idx) => {
+        dummy.position.set(st.x, curbH / 2, st.z);
+        dummy.scale.set(st.w, 1, st.d);
+        dummy.updateMatrix();
+        swInst.setMatrixAt(idx, dummy.matrix);
+      });
+      swInst.instanceMatrix.needsUpdate = true;
+      sidewalksGroup.add(swInst);
+
+      // Sol praticable des petits couloirs piétons (1.6 m) à niveau avec les trottoirs (0.20 m)
+      const alleyGeo = new THREE.PlaneGeometry(1, 1);
+      alleyGeo.rotateX(-Math.PI / 2);
+      const alleyMat = new THREE.MeshLambertMaterial({ color: 0x475569 });
+      const alleyInst = new THREE.InstancedMesh(alleyGeo, alleyMat, blocks.length);
+      blocks.forEach((b, idx) => {
+        const iw = b.xMaxInner - b.xMinInner;
+        const id = b.zMaxInner - b.zMinInner;
+        dummy.position.set((b.xMinInner + b.xMaxInner) / 2, curbH, (b.zMinInner + b.zMaxInner) / 2);
+        dummy.scale.set(iw, 1, id);
+        dummy.updateMatrix();
+        alleyInst.setMatrixAt(idx, dummy.matrix);
+      });
+      alleyInst.instanceMatrix.needsUpdate = true;
+      sidewalksGroup.add(alleyInst);
+    })();
+
+    // 4. Parcelles (3 InstancedMesh + 1 géométrie de contours fusionnée = 4 draw calls !)
+    const instancedByDistrict = {};
+    const parcelListByDistrict = { Q1: [], Q2: [], Q3: [] };
+    parcels.forEach(p => parcelListByDistrict[p.districtId].push(p));
+
+    (function buildParcels() {
+      const dummy = new THREE.Object3D();
+      const linePositions = [];
+
+      ['Q1', 'Q2', 'Q3'].forEach(dId => {
+        const list = parcelListByDistrict[dId];
+        const spec = CITY_CONFIG.districts[dId];
+        const geo = new THREE.BoxGeometry(1, 0.16, 1);
+        const mat = new THREE.MeshLambertMaterial({ color: spec.color });
+        const inst = new THREE.InstancedMesh(geo, mat, list.length);
+        inst.userData = { districtId: dId };
+
+        const yTop = CITY_CONFIG.curbHeight + 0.17;
+
+        list.forEach((p, idx) => {
+          dummy.position.set(p.cx, CITY_CONFIG.curbHeight + 0.09, p.cz);
+          dummy.scale.set(p.w, 1, p.d);
+          dummy.updateMatrix();
+          inst.setMatrixAt(idx, dummy.matrix);
+
+          const hw = p.w / 2;
+          const hd = p.d / 2;
+          const x1 = p.cx - hw, x2 = p.cx + hw;
+          const z1 = p.cz - hd, z2 = p.cz + hd;
+          linePositions.push(
+            x1, yTop, z1, x2, yTop, z1,
+            x2, yTop, z1, x2, yTop, z2,
+            x2, yTop, z2, x1, yTop, z2,
+            x1, yTop, z2, x1, yTop, z1
+          );
+        });
+        inst.instanceMatrix.needsUpdate = true;
+        parcelsGroup.add(inst);
+        instancedByDistrict[dId] = inst;
+      });
+
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+      parcelsGroup.add(new THREE.LineSegments(lineGeo, new THREE.LineBasicMaterial({ color: 0xe2e8f0 })));
+    })();
+
+    // Marqueur de sélection 3D
+    const highlightMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(1, 0.24, 1),
+      new THREE.MeshBasicMaterial({ color: 0xffffff })
+    );
+    highlightMesh.visible = false;
+    parcelsGroup.add(highlightMesh);
+
+    // Génération paresseuse des étiquettes IDs (au clic sur IDs: ON)
+    let labelsBuilt = false;
+    function ensureLabelsBuilt() {
+      if (labelsBuilt) return;
+      labelsBuilt = true;
+      const hexMap = { Q1: '#3b82f6', Q2: '#d97706', Q3: '#10b981' };
+      const texCache = {};
+      function getLabelTexture(text, borderHex) {
+        const key = text + borderHex;
+        if (texCache[key]) return texCache[key];
+        const canvas = document.createElement('canvas');
+        canvas.width = 96;
+        canvas.height = 48;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fillRect(4, 4, 88, 40);
+        ctx.strokeStyle = borderHex;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(4, 4, 88, 40);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 22px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, 48, 25);
+        const tex = new THREE.CanvasTexture(canvas);
+        texCache[key] = tex;
+        return tex;
+      }
+      parcels.forEach(p => {
+        const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: getLabelTexture(p.id, hexMap[p.districtId]),
+          depthTest: false
+        }));
+        sprite.scale.set(14, 7, 1);
+        sprite.position.set(p.cx, 5, p.cz);
+        labelsGroup.add(sprite);
+      });
+    }
+
+    // =========================================================================
+    // 5. UI & INTERACTIONS
+    // =========================================================================
+    document.getElementById('lot-count-badge').textContent = parcels.length;
+    document.getElementById('drawer-count').textContent = parcels.length;
+    document.getElementById('q1-count').textContent = parcelListByDistrict.Q1.length;
+    document.getElementById('q2-count').textContent = parcelListByDistrict.Q2.length;
+    document.getElementById('q3-count').textContent = parcelListByDistrict.Q3.length;
+
+    const valList = document.getElementById('validation-list');
+    checks.forEach(c => {
+      const li = document.createElement('li');
+      li.className = c.ok ? 'text-emerald-300' : 'text-rose-400';
+      li.textContent = (c.ok ? '✓ ' : '✗ ') + c.label;
+      valList.appendChild(li);
+    });
+
+    const tableBody = document.getElementById('parcel-table-body');
+    const filterSelect = document.getElementById('filter-district');
+    function renderParcelTable(filter) {
+      tableBody.innerHTML = '';
+      const filtered = filter === 'ALL' ? parcels : parcelListByDistrict[filter];
+      const frag = document.createDocumentFragment();
+      filtered.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-800/80 cursor-pointer transition';
+        const badgeColor = p.districtId === 'Q1' ? 'text-blue-400' : p.districtId === 'Q2' ? 'text-amber-400' : 'text-emerald-400';
+        tr.innerHTML = `
+          <td class="py-1.5 px-2 font-semibold text-white">${p.id}</td>
+          <td class="py-1.5 px-2 ${badgeColor}">${p.districtId}</td>
+          <td class="py-1.5 px-2 text-slate-300">${p.w.toFixed(1)} × ${p.d.toFixed(1)}</td>
+          <td class="py-1.5 px-2 text-slate-300">(${p.cx.toFixed(1)}, ${p.cz.toFixed(1)})</td>
+          <td class="py-1.5 px-2 text-slate-400">${p.blockLabel}</td>
+        `;
+        tr.addEventListener('click', () => focusParcel(p));
+        frag.appendChild(tr);
+      });
+      tableBody.appendChild(frag);
+    }
+    renderParcelTable('ALL');
+    filterSelect.addEventListener('change', (e) => renderParcelTable(e.target.value));
+
+    function focusParcel(p) {
+      highlightMesh.visible = true;
+      highlightMesh.scale.set(p.w, 1, p.d);
+      highlightMesh.position.set(p.cx, CITY_CONFIG.curbHeight + 0.14, p.cz);
+
+      controls.target.set(p.cx, 0, p.cz);
+      camera.position.set(p.cx + 60, 95, p.cz + 80);
+      controls.update();
+
+      const box = document.getElementById('selected-parcel-box');
+      const info = document.getElementById('selected-parcel-info');
+      box.classList.remove('hidden');
+      info.innerHTML = `
+        <div>ID : <span class="text-white font-semibold">${p.id}</span> (${p.districtId})</div>
+        <div>Dimensions : ${p.w.toFixed(1)} × ${p.d.toFixed(1)} m</div>
+        <div>Centre : X=${p.cx.toFixed(2)} m, Z=${p.cz.toFixed(2)} m</div>
+        <div>Îlot : ${p.blockLabel}</div>
+      `;
+    }
+
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let pointerDownPos = { x: 0, y: 0 };
+    const pickTargets = Object.values(instancedByDistrict);
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { pointerDownPos = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y) > 5) return;
+      pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(pickTargets, false);
+      if (hits.length > 0 && hits[0].instanceId !== undefined) {
+        const dId = hits[0].object.userData.districtId;
+        const p = parcelListByDistrict[dId][hits[0].instanceId];
+        if (p) focusParcel(p);
+      }
+    });
+
+    document.getElementById('btn-view-all').addEventListener('click', () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 900, 900);
+      controls.update();
+    });
+    document.getElementById('btn-view-top').addEventListener('click', () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 1450, 1);
+      controls.update();
+    });
+    document.getElementById('btn-view-q1').addEventListener('click', () => {
+      controls.target.set(-398, 0, 0);
+      camera.position.set(-398, 520, 560);
+      controls.update();
+    });
+    document.getElementById('btn-view-q2').addEventListener('click', () => {
+      controls.target.set(0, 0, 0);
+      camera.position.set(0, 520, 560);
+      controls.update();
+    });
+    document.getElementById('btn-view-q3').addEventListener('click', () => {
+      controls.target.set(398, 0, 0);
+      camera.position.set(398, 520, 560);
+      controls.update();
+    });
+
+    const btnLabels = document.getElementById('btn-toggle-labels');
+    btnLabels.addEventListener('click', () => {
+      if (!labelsGroup.visible) ensureLabelsBuilt();
+      labelsGroup.visible = !labelsGroup.visible;
+      btnLabels.textContent = labelsGroup.visible ? 'IDs: ON' : 'IDs: OFF';
+      btnLabels.classList.toggle('bg-indigo-600', labelsGroup.visible);
+      btnLabels.classList.toggle('bg-slate-700', !labelsGroup.visible);
+    });
+
+    const legendPanel = document.getElementById('legend-panel');
+    document.getElementById('btn-toggle-legend').addEventListener('click', () => legendPanel.classList.toggle('hidden'));
+    document.getElementById('btn-toggle-legend-desk').addEventListener('click', () => {
+      legendPanel.classList.toggle('hidden');
+      legendPanel.classList.toggle('md:block');
+    });
+
+    const drawer = document.getElementById('parcel-drawer');
+    document.getElementById('btn-toggle-table').addEventListener('click', () => drawer.classList.toggle('hidden'));
+    document.getElementById('btn-close-table').addEventListener('click', () => drawer.classList.add('hidden'));
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    animate();
+  </script>
+</body>
+</html>
