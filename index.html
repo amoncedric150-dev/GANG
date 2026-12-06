@@ -510,64 +510,6 @@
         normalScale: { x: 1.5, y: 1.5 },
         aoMapIntensity: 0.75
       },
-      asphalt_wet_13B: {
-        label: 'Asphalte Humide — Road013B',
-        category: 'road_surface',
-        isWetAsphalt: true,
-        color: 0xd8dee9,
-        roughness: 0.72,
-        metalness: 0.0,
-        envMapIntensity: 0.65,
-        uvScale: { x: 14, y: 14 },
-        uvRotation: 0,
-        maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_Roughness.jpg',
-          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013B_2K-JPG/Road013B_2K-JPG_AmbientOcclusion.jpg'
-        },
-        normalScale: { x: 1.4, y: 1.4 },
-        aoMapIntensity: 0.75
-      },
-      asphalt_wet_13C: {
-        label: 'Asphalte Humide — Road013C',
-        category: 'road_surface',
-        isWetAsphalt: true,
-        color: 0xd8dee9,
-        roughness: 0.72,
-        metalness: 0.0,
-        envMapIntensity: 0.65,
-        uvScale: { x: 14, y: 14 },
-        uvRotation: 0,
-        maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_Roughness.jpg',
-          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road013C_2K-JPG/Road013C_2K-JPG_AmbientOcclusion.jpg'
-        },
-        normalScale: { x: 1.45, y: 1.45 },
-        aoMapIntensity: 0.75
-      },
-      asphalt_wet_15B: {
-        label: 'Asphalte Humide — Road015B',
-        category: 'road_surface',
-        isWetAsphalt: true,
-        color: 0xd8dee9,
-        roughness: 0.74,
-        metalness: 0.0,
-        envMapIntensity: 0.60,
-        uvScale: { x: 15, y: 15 },
-        uvRotation: 0,
-        maps: {
-          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Color.jpg',
-          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_NormalGL.jpg',
-          roughnessMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_Roughness.jpg',
-          aoMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/Road015B_2K-JPG_AmbientOcclusion.jpg'
-        },
-        normalScale: { x: 1.65, y: 1.65 },
-        aoMapIntensity: 0.75
-      },
-
       // --- B. TROTTOIRS, BORDURES & SURFACES PIÉTONNES ---
       sidewalk_surface: {
         label: 'Trottoirs — Surface principale',
@@ -1500,7 +1442,8 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || window.innerWidth < 900;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
     renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping !== undefined) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -1565,6 +1508,16 @@
             url,
             (loadedTex) => {
               const finalize = () => {
+                if (isMobileDevice && loadedTex.image && loadedTex.image.width > 1024) {
+                  try {
+                    const c = document.createElement('canvas');
+                    c.width = 1024;
+                    c.height = 1024;
+                    const ctx = c.getContext('2d');
+                    ctx.drawImage(loadedTex.image, 0, 0, 1024, 1024);
+                    loadedTex.image = c;
+                  } catch (e) {}
+                }
                 loadedTex.needsUpdate = true;
                 clones.forEach(c => {
                   c.image = loadedTex.image;
@@ -1745,7 +1698,7 @@
           color: cfg.color,
           roughness: cfg.roughness !== undefined ? cfg.roughness : 0.9,
           metalness: cfg.metalness !== undefined ? cfg.metalness : 0.0,
-          envMapIntensity: cfg.isWetAsphalt ? 0.85 : (cfg.category === 'road_surface' ? 0.22 : 0.28),
+          envMapIntensity: cfg.category === 'road_surface' ? 0.36 : 0.25,
           transparent: Boolean(cfg.transparent),
           alphaTest: cfg.alphaTest !== undefined ? cfg.alphaTest : 0.0,
           depthWrite: cfg.depthWrite !== undefined ? cfg.depthWrite : true,
@@ -1775,30 +1728,30 @@
         }
 
         const mat = new THREE.MeshStandardMaterial(matParams);
-        if (cfg.isWetAsphalt) {
+        if (cfg.category === 'road_surface') {
           mat.onBeforeCompile = (shader) => {
             shader.vertexShader = 'varying vec3 vWetWorldPos;\n' + shader.vertexShader.replace(
               '#include <begin_vertex>',
               '#include <begin_vertex>\nvWetWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
             );
-            shader.fragmentShader = 'varying vec3 vWetWorldPos;\n' + shader.fragmentShader
-              .replace(
-                '#include <roughnessmap_fragment>',
-                `#include <roughnessmap_fragment>
-                float wNoise = sin(vWetWorldPos.x * 0.085 + cos(vWetWorldPos.z * 0.068) * 2.1)
-                             * cos(vWetWorldPos.z * 0.078 - sin(vWetWorldPos.x * 0.058) * 1.9);
-                float wMask = smoothstep(-0.10, 0.58, wNoise);
-                diffuseColor.rgb *= mix(1.0, 0.62, wMask);
-                roughnessFactor = mix(roughnessFactor * 0.88, 0.24, wMask);`
-              )
-              .replace(
-                '#include <lights_fragment_end>',
-                `#include <lights_fragment_end>
-                float wetFresnel = pow(1.0 - clamp(dot(geometry.normal, geometry.viewDir), 0.0, 1.0), 4.0);
-                reflectedLight.indirectSpecular += vec3(0.08, 0.10, 0.14) * wetFresnel * wMask * 0.12;`
-              );
+            shader.fragmentShader = 'varying vec3 vWetWorldPos;\n' + shader.fragmentShader.replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
+              float n1 = sin(vWetWorldPos.x * 0.032 + cos(vWetWorldPos.z * 0.027) * 2.3)
+                       * cos(vWetWorldPos.z * 0.029 - sin(vWetWorldPos.x * 0.024) * 2.1);
+              float n2 = sin(vWetWorldPos.x * 0.095 - vWetWorldPos.z * 0.082) * 0.35;
+              float organic = (n1 + n2) * 0.5 + 0.5;
+              // Q1 (x < -200): majoritairement humide | Q2 (-200..200): majoritairement sec | Q3 (x > 200): mix naturel
+              float wQ1 = 1.0 - smoothstep(-225.0, -175.0, vWetWorldPos.x);
+              float wQ3 = smoothstep(175.0, 225.0, vWetWorldPos.x);
+              float wQ2 = clamp(1.0 - wQ1 - wQ3, 0.0, 1.0);
+              float threshold = wQ1 * 0.30 + wQ2 * 0.72 + wQ3 * 0.48;
+              float wetMask = smoothstep(threshold - 0.14, threshold + 0.14, organic);
+              diffuseColor.rgb *= mix(1.0, 0.74, wetMask);
+              roughnessFactor = mix(roughnessFactor, 0.44, wetMask);`
+            );
           };
-          mat.customProgramCacheKey = () => 'wet_asphalt_v2';
+          mat.customProgramCacheKey = () => 'road_organic_wet_v3';
         }
         mat.userData = { registryKey: key, category: cfg.category, label: cfg.label };
         return mat;
@@ -2239,10 +2192,7 @@
         asphalt_intersection: [],
         asphalt_worn: [],
         asphalt_cracked: [],
-        asphalt_patched: [],
-        asphalt_wet_13B: [],
-        asphalt_wet_13C: [],
-        asphalt_wet_15B: []
+        asphalt_patched: []
       };
 
       function getRoadDistrict(x) {
@@ -2251,65 +2201,39 @@
         return 'Q2';
       }
 
-      function toWetIfSelected(dryVariant, isWet) {
-        if (!isWet) return dryVariant;
-        if (dryVariant === 'asphalt_cracked') return 'asphalt_wet_15B';
-        if (dryVariant === 'asphalt_secondary' || dryVariant === 'asphalt_patched' || dryVariant === 'asphalt_worn') {
-          return 'asphalt_wet_13C';
-        }
-        return 'asphalt_wet_13B';
-      }
-
       function pickSegmentAsphaltVariant(roadType, segIndex, axisIndex, sampleX) {
         const distId = getRoadDistrict(sampleX);
         const h = Math.abs((segIndex * 7 + axisIndex * 13 + (distId === 'Q1' ? 1 : distId === 'Q2' ? 3 : 5)) % 20);
-        const wetHash = Math.abs((segIndex * 17 + axisIndex * 23 + 7) % 20);
-
-        let dryVariant;
-        let isWet = false;
         if (distId === 'Q1') {
-          // Q1 Gratte-ciel : ~55% Road013B, ~30% Road013C, ~15% Road015B — principalement humide (~75%)
-          if (h < 11) dryVariant = roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
-          else if (h < 17) dryVariant = h % 2 === 0 ? 'asphalt_patched' : 'asphalt_worn';
-          else dryVariant = 'asphalt_cracked';
-          isWet = wetHash < 15;
-        } else if (distId === 'Q2') {
-          // Q2 Immeubles anciens : ~50% Road013C, ~25% Road013B, ~25% Road015B — principalement sec (~20% humide)
-          if (h < 10) dryVariant = h % 3 === 0 ? 'asphalt_worn' : (h % 2 === 0 ? 'asphalt_secondary' : 'asphalt_patched');
-          else if (h < 15) dryVariant = roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
-          else dryVariant = 'asphalt_cracked';
-          isWet = wetHash < 4;
-        } else {
-          // Q3 Résidentiel : ~50% Road015B, ~30% Road013B, ~20% Road013C — mélange naturel (~50% humide / ~50% sec)
-          if (h < 10) dryVariant = 'asphalt_cracked';
-          else if (h < 16) dryVariant = roadType === 'AVENUE' ? 'asphalt_avenue' : 'asphalt_small';
-          else dryVariant = h % 2 === 0 ? 'asphalt_patched' : 'asphalt_secondary';
-          isWet = wetHash < 10;
+          if (h < 11) return roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
+          if (h < 17) return h % 2 === 0 ? 'asphalt_patched' : 'asphalt_worn';
+          return 'asphalt_cracked';
         }
-        return toWetIfSelected(dryVariant, isWet);
+        if (distId === 'Q2') {
+          if (h < 10) return h % 3 === 0 ? 'asphalt_worn' : (h % 2 === 0 ? 'asphalt_secondary' : 'asphalt_patched');
+          if (h < 15) return roadType === 'SMALL' ? 'asphalt_small' : 'asphalt_avenue';
+          return 'asphalt_cracked';
+        }
+        if (h < 10) return 'asphalt_cracked';
+        if (h < 16) return roadType === 'AVENUE' ? 'asphalt_avenue' : 'asphalt_small';
+        return h % 2 === 0 ? 'asphalt_patched' : 'asphalt_secondary';
       }
 
-      // Intersections exactes (nsRoad.width × ewRoad.width) mélangées par quartier (sec / humide)
+      // Intersections exactes (nsRoad.width × ewRoad.width) mélangées par quartier
       for (let i = 0; i < ns.length; i++) {
         const nw = CITY_CONFIG.roadTypes[ns[i].type].width;
         for (let j = 0; j < ew.length; j++) {
           const ewW = CITY_CONFIG.roadTypes[ew[j].type].width;
           const h = (i * 11 + j * 17) % 10;
-          const wetH = (i * 19 + j * 29) % 20;
           const distId = getRoadDistrict(ns[i].x);
           let v = 'asphalt_intersection';
-          let isWet = false;
           if (distId === 'Q1') {
             v = h < 6 ? 'asphalt_intersection' : (h < 9 ? 'asphalt_patched' : 'asphalt_cracked');
-            isWet = wetH < 15;
           } else if (distId === 'Q2') {
             v = h < 5 ? 'asphalt_patched' : (h < 8 ? 'asphalt_intersection' : 'asphalt_cracked');
-            isWet = wetH < 4;
           } else {
             v = h < 5 ? 'asphalt_cracked' : (h < 8 ? 'asphalt_intersection' : 'asphalt_patched');
-            isWet = wetH < 10;
           }
-          v = toWetIfSelected(v, isWet);
           roadPartsByVariant[v].push({ x: ns[i].x, z: ew[j].z, w: nw, d: ewW });
         }
       }
@@ -3465,7 +3389,111 @@
     // =========================================================================
     const ENVIRONMENT_MANAGER = (() => {
       const envTargets = {};
+      const skyTextures = {};
       let activeEnvKey = null;
+
+      // Dôme de ciel réel alimenté par les HDRI EXR (fondu fluide Jour <-> Fin de journée)
+      const skyUniforms = {
+        uTexA: { value: null },
+        uTexB: { value: null },
+        uMix: { value: 0.0 },
+        uHasTex: { value: 0.0 },
+        uFallbackColor: { value: new THREE.Color(0x87ceeb) }
+      };
+      const skyGeo = new THREE.SphereGeometry(2600, 24, 16);
+      const skyMat = new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        depthWrite: false,
+        fog: false,
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec2 vSkyUv;
+          void main() {
+            vSkyUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform sampler2D uTexA;
+          uniform sampler2D uTexB;
+          uniform float uMix;
+          uniform float uHasTex;
+          uniform vec3 uFallbackColor;
+          varying vec2 vSkyUv;
+          void main() {
+            if (uHasTex < 0.5) {
+              gl_FragColor = vec4(uFallbackColor, 1.0);
+              return;
+            }
+            vec3 cA = texture2D(uTexA, vSkyUv).rgb;
+            vec3 cB = texture2D(uTexB, vSkyUv).rgb;
+            gl_FragColor = vec4(mix(cA, cB, uMix), 1.0);
+          }
+        `
+      });
+      const skyMesh = new THREE.Mesh(skyGeo, skyMat);
+      skyMesh.frustumCulled = false;
+      skyMesh.renderOrder = -10;
+      scene.add(skyMesh);
+
+      // Conversion légère d'un EXR en texture de ciel LDR compacte (512x256 mobile / 1024x512 desktop)
+      function bakeSkyTextureFromEXR(exrTex) {
+        try {
+          const img = exrTex && exrTex.image;
+          if (!img || !img.data || !img.width || !img.height) return null;
+          const outW = isMobileDevice ? 512 : 1024;
+          const outH = isMobileDevice ? 256 : 512;
+          const c = document.createElement('canvas');
+          c.width = outW;
+          c.height = outH;
+          const ctx = c.getContext('2d');
+          const outImg = ctx.createImageData(outW, outH);
+          const src = img.data;
+          const sw = img.width;
+          const sh = img.height;
+          const isHalf = (exrTex.type === THREE.HalfFloatType) || (src instanceof Uint16Array);
+
+          function halfToFloat(h) {
+            const s = (h & 0x8000) >> 15;
+            const e = (h & 0x7c00) >> 10;
+            const f = h & 0x03ff;
+            if (e === 0) return (s ? -1 : 1) * Math.pow(2, -14) * (f / 1024);
+            if (e === 31) return f ? 0 : (s ? -1 : 1) * 65504;
+            return (s ? -1 : 1) * Math.pow(2, e - 15) * (1 + f / 1024);
+          }
+
+          for (let y = 0; y < outH; y++) {
+            // EXR flipY = false par défaut (haut vers bas)
+            const sy = Math.min(sh - 1, Math.floor(((outH - 1 - y) / outH) * sh));
+            for (let x = 0; x < outW; x++) {
+              const sx = Math.min(sw - 1, Math.floor((x / outW) * sw));
+              const si = (sy * sw + sx) * 4;
+              const di = (y * outW + x) * 4;
+              let r = isHalf ? halfToFloat(src[si]) : src[si];
+              let g = isHalf ? halfToFloat(src[si + 1]) : src[si + 1];
+              let b = isHalf ? halfToFloat(src[si + 2]) : src[si + 2];
+              // Tone mapping Reinhard + gamma sRGB pour un ciel naturel et nuages nets
+              r = Math.pow(Math.max(0, r / (1 + r)), 1 / 2.2);
+              g = Math.pow(Math.max(0, g / (1 + g)), 1 / 2.2);
+              b = Math.pow(Math.max(0, b / (1 + b)), 1 / 2.2);
+              outImg.data[di]     = Math.min(255, Math.round(r * 255));
+              outImg.data[di + 1] = Math.min(255, Math.round(g * 255));
+              outImg.data[di + 2] = Math.min(255, Math.round(b * 255));
+              outImg.data[di + 3] = 255;
+            }
+          }
+          ctx.putImageData(outImg, 0, 0);
+          const tex = new THREE.CanvasTexture(c);
+          tex.wrapS = THREE.RepeatWrapping;
+          tex.wrapT = THREE.ClampToEdgeWrapping;
+          tex.encoding = THREE.sRGBEncoding;
+          tex.needsUpdate = true;
+          return tex;
+        } catch (e) {
+          console.warn('Sky bake warning:', e);
+          return null;
+        }
+      }
 
       function loadSingleEXR(key, url, pmrem) {
         return new Promise(resolve => {
@@ -3486,6 +3514,8 @@
               try {
                 const rt = pmrem.fromEquirectangular(exrTex);
                 envTargets[key] = rt;
+                const skyTex = bakeSkyTextureFromEXR(exrTex);
+                if (skyTex) skyTextures[key] = skyTex;
               } catch (e) {
                 console.warn('PMREM conversion warning for', key, e);
               } finally {
@@ -3512,7 +3542,6 @@
           if (typeof pmrem.compileEquirectangularShader === 'function') {
             pmrem.compileEquirectangularShader();
           }
-          // Chargement séquentiel pour éviter tout pic mémoire GPU sur iPhone
           for (let i = 0; i < keysToLoad.length; i++) {
             const k = keysToLoad[i];
             await loadSingleEXR(k, HDRI_REGISTRY[k].url, pmrem);
@@ -3524,6 +3553,7 @@
           if (pmrem && typeof pmrem.dispose === 'function') pmrem.dispose();
         }
         applyEnvironment('day');
+        updateSkyBlend('day', 'sunsetA', 0);
       }
 
       function applyEnvironment(key) {
@@ -3535,9 +3565,24 @@
         }
       }
 
+      function updateSkyBlend(dayKey, sunsetKey, mixValue, fallbackColor) {
+        if (fallbackColor) skyUniforms.uFallbackColor.value.copy(fallbackColor);
+        const tA = skyTextures[dayKey] || skyTextures[sunsetKey];
+        const tB = skyTextures[sunsetKey] || skyTextures[dayKey];
+        if (tA && tB) {
+          skyUniforms.uTexA.value = tA;
+          skyUniforms.uTexB.value = tB;
+          skyUniforms.uMix.value = mixValue;
+          skyUniforms.uHasTex.value = 1.0;
+        } else {
+          skyUniforms.uHasTex.value = 0.0;
+        }
+      }
+
       return {
         preloadDayAndSunset,
         applyEnvironment,
+        updateSkyBlend,
         getActiveKey: () => activeEnvKey,
         hasEnv: (key) => Boolean(envTargets[key])
       };
@@ -3606,6 +3651,7 @@
         const sunsetKey = (cycleIndex % 2 === 0) ? 'sunsetA' : 'sunsetB';
         const targetEnv = smooth < 0.5 ? 'day' : (ENVIRONMENT_MANAGER.hasEnv(sunsetKey) ? sunsetKey : 'day');
         ENVIRONMENT_MANAGER.applyEnvironment(targetEnv);
+        ENVIRONMENT_MANAGER.updateSkyBlend('day', sunsetKey, smooth, tmpSky);
 
         // Exposition subtilement adaptée pour une transition HDRI fluide
         if (renderer.toneMappingExposure !== undefined) {
