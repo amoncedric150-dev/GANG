@@ -4830,10 +4830,10 @@ float wetFbm(vec2 p) {
         }
       }
 
-      // Cache centralisé GLB + instances légères (aucun ancien feu piéton provisoire)
+      // Cache centralisé GLB + InstancedMesh par sous-mesh (optimisé iPhone Safari : ~11 draw calls au total, zéro clonage lourd)
       const glbCache = new Map();
       const modelGroups = {};
-      const slotInstances = new Array(TRAFFIC_LIGHT_SLOTS.length);
+      const slotBindings = new Array(TRAFFIC_LIGHT_SLOTS.length);
       const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
       if (gltfLoader && typeof gltfLoader.setCrossOrigin === 'function') {
         gltfLoader.setCrossOrigin('anonymous');
@@ -4845,13 +4845,10 @@ float wetFbm(vec2 p) {
         rawScene.updateMatrixWorld(true);
         const box = new THREE.Box3().setFromObject(rawScene);
         const size = new THREE.Vector3();
-        const center = new THREE.Vector3();
         box.getSize(size);
-        box.getCenter(center);
 
         const scaleFactor = size.y > 0.001 ? (spec.targetHeight / size.y) : 1.0;
 
-        // Pour un bras horizontal, placer le pivot horizontal sur le poteau (extrémité opposée au bras)
         const wrapper = new THREE.Group();
         const inner = rawScene;
         inner.scale.setScalar(scaleFactor);
@@ -4865,14 +4862,11 @@ float wetFbm(vec2 p) {
 
         let pivotX = scaledCenter.x;
         if (spec.isMastArm && scaledSize.x > 2.0) {
-          // Déterminer de quel côté se trouve le poteau (côté le plus proche de la masse ou opposé au bras)
-          // Par convention dans nos GLB (photos), le bras s'étend vers -X et le poteau est du côté +X
           pivotX = scaledBox.max.x - 0.35;
         }
         inner.position.set(-pivotX, -scaledBox.min.y, -scaledCenter.z);
         wrapper.add(inner);
 
-        // Si le bras s'étendait vers +X après recentrage, pivoter de PI pour garder bras en -X et face en +Z
         if (spec.isMastArm) {
           const checkBox = new THREE.Box3().setFromObject(wrapper);
           if (Math.abs(checkBox.max.x) > Math.abs(checkBox.min.x) + 1.0) {
@@ -4881,23 +4875,27 @@ float wetFbm(vec2 p) {
         }
 
         wrapper.updateMatrixWorld(true);
-        return wrapper;
-      }
-
-      function bindSignalElements(root) {
-        const bindings = { red: [], yellow: [], green: [], walk: [], dontWalk: [] };
-        root.traverse(obj => {
-          if (!obj.isMesh) return;
+        const parts = [];
+        wrapper.traverse(obj => {
+          if (!obj.isMesh || !obj.geometry) return;
           const nm = (obj.name || '').toLowerCase();
           const matName = (obj.material && obj.material.name ? obj.material.name : '').toLowerCase();
           const key = nm + ' ' + matName;
-          if (key.includes('dont') || key.includes('hand') || key.includes('stop_ped')) bindings.dontWalk.push(obj);
-          else if (key.includes('walk') || key.includes('ped_go')) bindings.walk.push(obj);
-          else if (key.includes('red')) bindings.red.push(obj);
-          else if (key.includes('yellow') || key.includes('amber')) bindings.yellow.push(obj);
-          else if (key.includes('green')) bindings.green.push(obj);
+          let role = 'body';
+          if (key.includes('dont') || key.includes('hand') || key.includes('stop_ped')) role = 'dontWalk';
+          else if (key.includes('walk') || key.includes('ped_go')) role = 'walk';
+          else if (key.includes('red')) role = 'red';
+          else if (key.includes('yellow') || key.includes('amber')) role = 'yellow';
+          else if (key.includes('green')) role = 'green';
+
+          parts.push({
+            geometry: obj.geometry,
+            material: obj.material,
+            localMatrix: obj.matrixWorld.clone(),
+            role
+          });
         });
-        return bindings;
+        return parts;
       }
 
       function loadModelOnce(modelKey, url) {
@@ -4918,24 +4916,41 @@ float wetFbm(vec2 p) {
         return p;
       }
 
-      function instantiateModelForSlots(modelKey, template) {
+      function instantiateModelForSlots(modelKey, parts) {
         if (modelGroups[modelKey]) {
           trafficLightsGroup.remove(modelGroups[modelKey]);
         }
+        const matchingSlots = TRAFFIC_LIGHT_SLOTS.filter(s => s.modelKey === modelKey);
+        if (matchingSlots.length === 0 || !parts || parts.length === 0) return;
+
         const grp = new THREE.Group();
         grp.name = `TrafficLights_${modelKey}`;
         modelGroups[modelKey] = grp;
 
-        TRAFFIC_LIGHT_SLOTS.forEach(slot => {
-          if (slot.modelKey !== modelKey) return;
-          const clone = template.clone(true);
-          clone.position.set(slot.x, slot.y, slot.z);
-          clone.rotation.set(0, slot.rotY, 0);
-          clone.scale.setScalar(slot.scale);
-          clone.matrixAutoUpdate = false;
-          clone.updateMatrix();
-          grp.add(clone);
-          slotInstances[slot.slotIndex] = { root: clone, bindings: bindSignalElements(clone) };
+        const slotObj = new THREE.Object3D();
+        const finalMat = new THREE.Matrix4();
+
+        parts.forEach(part => {
+          const inst = new THREE.InstancedMesh(part.geometry, part.material, matchingSlots.length);
+          inst.matrixAutoUpdate = false;
+
+          matchingSlots.forEach((slot, localIdx) => {
+            slotObj.position.set(slot.x, slot.y, slot.z);
+            slotObj.rotation.set(0, slot.rotY, 0);
+            slotObj.scale.setScalar(slot.scale);
+            slotObj.updateMatrix();
+            finalMat.multiplyMatrices(slotObj.matrix, part.localMatrix);
+            inst.setMatrixAt(localIdx, finalMat);
+
+            if (part.role !== 'body') {
+              if (!slotBindings[slot.slotIndex]) slotBindings[slot.slotIndex] = [];
+              slotBindings[slot.slotIndex].push({ inst, localIdx, role: part.role, baseMatrix: finalMat.clone() });
+            }
+          });
+
+          inst.instanceMatrix.needsUpdate = true;
+          inst.updateMatrix();
+          grp.add(inst);
         });
 
         trafficLightsGroup.add(grp);
@@ -4943,12 +4958,19 @@ float wetFbm(vec2 p) {
         update(performance.now());
       }
 
-      // Chargement asynchrone non-bloquant des 4 GLB (1 seul téléchargement par modèle)
-      Object.entries(TRAFFIC_LIGHT_URLS).forEach(([key, url]) => {
-        loadModelOnce(key, url)
-          .then(tpl => instantiateModelForSlots(key, tpl))
-          .catch(() => {});
-      });
+      // Chargement séquentiel différé après le premier rendu (évite le pic mémoire / crash Safari iPhone)
+      (function scheduleSequentialGLBLoad() {
+        const queue = Object.entries(TRAFFIC_LIGHT_URLS);
+        function next(idx) {
+          if (idx >= queue.length) return;
+          const [key, url] = queue[idx];
+          loadModelOnce(key, url)
+            .then(parts => instantiateModelForSlots(key, parts))
+            .catch(() => {})
+            .finally(() => setTimeout(() => next(idx + 1), 200));
+        }
+        setTimeout(() => next(0), 600);
+      })();
 
       function computeStatesAt(inter, tSec) {
         const t = (tSec + inter.phaseOffset) % inter.cycleDur;
@@ -5003,22 +5025,28 @@ float wetFbm(vec2 p) {
           inter.pedEwWalk = st.pedEw;
           inter.pedCountdownSec = st.countdownSec;
 
+          const zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
           for (let k = 0; k < inter.slots.length; k++) {
             const slot = inter.slots[k];
-            const inst = slotInstances[slot.slotIndex];
-            if (!inst || !inst.bindings) continue;
+            const list = slotBindings[slot.slotIndex];
+            if (!list) continue;
 
             const vehState = (slot.directionGroup === 'NS') ? st.ns : st.ew;
             const pedState = (slot.pedWalkGroup === 'NS') ? st.pedNs : st.pedEw;
             const showWalk = pedState === 'walk';
             const showDontWalk = (pedState === 'dont_walk') || (pedState === 'clearance' && st.blinkOn);
 
-            const b = inst.bindings;
-            for (let m = 0; m < b.red.length; m++) b.red[m].visible = (vehState === 'red');
-            for (let m = 0; m < b.yellow.length; m++) b.yellow[m].visible = (vehState === 'yellow');
-            for (let m = 0; m < b.green.length; m++) b.green[m].visible = (vehState === 'green');
-            for (let m = 0; m < b.walk.length; m++) b.walk[m].visible = showWalk;
-            for (let m = 0; m < b.dontWalk.length; m++) b.dontWalk[m].visible = showDontWalk;
+            for (let m = 0; m < list.length; m++) {
+              const entry = list[m];
+              let active = true;
+              if (entry.role === 'red') active = (vehState === 'red');
+              else if (entry.role === 'yellow') active = (vehState === 'yellow');
+              else if (entry.role === 'green') active = (vehState === 'green');
+              else if (entry.role === 'walk') active = showWalk;
+              else if (entry.role === 'dontWalk') active = showDontWalk;
+              entry.inst.setMatrixAt(entry.localIdx, active ? entry.baseMatrix : zeroMat);
+              entry.inst.instanceMatrix.needsUpdate = true;
+            }
           }
         }
       }
