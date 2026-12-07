@@ -69,6 +69,7 @@
       <button id="btn-view-q2" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-300 whitespace-nowrap transition">Q2</button>
       <button id="btn-view-q3" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-emerald-300 whitespace-nowrap transition">Q3</button>
       <button id="btn-nav-mode" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white whitespace-nowrap transition">Mode: Orbite</button>
+      <button id="btn-weather-mode" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-200 whitespace-nowrap transition">Météo: Sec</button>
       <button id="btn-toggle-labels" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-white whitespace-nowrap transition">IDs: OFF</button>
       <button id="btn-toggle-table" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Lots (<span id="lot-count-badge">0</span>)</button>
       <button id="btn-toggle-legend-desk" class="hidden md:inline-block px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Légende</button>
@@ -380,6 +381,11 @@
         label: 'Fin de journée B — EveningSkyHDRI046B',
         url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/EveningSkyHDRI046B_2K_HDR.exr',
         preload: true
+      },
+      storm: {
+        label: 'Pluie & Tempête — Ciel nuageux',
+        url: 'data:image/jpeg;base64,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',
+        preload: false
       },
       night: {
         label: 'Nuit — NightSkyHDRI003 (étape ultérieure)',
@@ -1994,6 +2000,14 @@
     // =========================================================================
     // 4A. GESTIONNAIRE CENTRALISÉ DES MATÉRIAUX & TEXTURES
     // =========================================================================
+    const RAIN_SHARED_UNIFORMS = {
+      uRainWetness:   { value: 0.0 },
+      uRainIntensity: { value: 0.0 },
+      uRainTime:      { value: 0.0 },
+      uShelterMask:   { value: null }
+    };
+    window.RAIN_SHARED_UNIFORMS = RAIN_SHARED_UNIFORMS;
+
     const CITY_MATERIALS = (() => {
       const textureLoader = new THREE.TextureLoader();
       if (typeof textureLoader.setCrossOrigin === 'function') {
@@ -2280,11 +2294,13 @@
           mat.userData.wetUniform = { value: 0.0 };
           mat.onBeforeCompile = (shader) => {
             shader.uniforms.uSunset = mat.userData.wetUniform;
+            shader.uniforms.uRainWetness = RAIN_SHARED_UNIFORMS.uRainWetness;
             shader.vertexShader = 'varying vec3 vBusWorldPos;\n' + shader.vertexShader.replace(
               '#include <begin_vertex>',
               '#include <begin_vertex>\nvBusWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
             );
             shader.fragmentShader = `uniform float uSunset;
+uniform float uRainWetness;
 varying vec3 vBusWorldPos;
 float busHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -2331,8 +2347,10 @@ float busFbm(vec2 p) {
               float bQ3 = smoothstep(175.0, 225.0, vBusWorldPos.x);
               float bQ2 = clamp(1.0 - bQ1 - bQ3, 0.0, 1.0);
               float bThresh = bQ1 * 0.39 + bQ2 * 0.56 + bQ3 * 0.47;
-              float bWetMask = smoothstep(bThresh - 0.12, bThresh + 0.12, bWetField);
-              float bSoaked = smoothstep(bThresh + 0.04, bThresh + 0.22, bWetField);
+              float bEffThresh = bThresh - uRainWetness * 0.34;
+              float bEffField = mix(bWetField, max(bWetField, 0.88), uRainWetness);
+              float bWetMask = smoothstep(bEffThresh - 0.12, bEffThresh + 0.12, bEffField);
+              float bSoaked = smoothstep(bEffThresh + 0.04, bEffThresh + 0.22, bEffField);
 
               diffuseColor.rgb *= mix(1.0, 0.78, bWetMask) * mix(1.0, 0.86, bSoaked);
               float rDetail = clamp(roughnessFactor / max(roughness, 0.01), 0.78, 1.15);
@@ -2348,11 +2366,17 @@ float busFbm(vec2 p) {
           mat.userData.wetUniform = { value: 0.0 };
           mat.onBeforeCompile = (shader) => {
             shader.uniforms.uSunset = mat.userData.wetUniform;
+            shader.uniforms.uRainWetness = RAIN_SHARED_UNIFORMS.uRainWetness;
+            shader.uniforms.uRainIntensity = RAIN_SHARED_UNIFORMS.uRainIntensity;
+            shader.uniforms.uRainTime = RAIN_SHARED_UNIFORMS.uRainTime;
             shader.vertexShader = 'varying vec3 vWetWorldPos;\n' + shader.vertexShader.replace(
               '#include <begin_vertex>',
               '#include <begin_vertex>\nvWetWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
             );
             shader.fragmentShader = `uniform float uSunset;
+uniform float uRainWetness;
+uniform float uRainIntensity;
+uniform float uRainTime;
 varying vec3 vWetWorldPos;
 float wetHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -2393,11 +2417,13 @@ float wetFbm(vec2 p) {
               float wQ3 = smoothstep(175.0, 225.0, vWetWorldPos.x);
               float wQ2 = clamp(1.0 - wQ1 - wQ3, 0.0, 1.0);
               float threshold = wQ1 * 0.39 + wQ2 * 0.56 + wQ3 * 0.47;
-              // 4 niveaux d'humidité : sec (0), légèrement humide, fortement humide, petites flaques
-              float wetMask = smoothstep(threshold - 0.12, threshold + 0.12, wetnessField);
-              float soakedMask = smoothstep(threshold + 0.04, threshold + 0.22, wetnessField);
-              float puddleField = wetnessField * 0.85 + (1.0 - micro) * 0.15;
-              float puddleMask = smoothstep(threshold + 0.18, threshold + 0.30, puddleField);
+              // 4 niveaux d'humidité : état de base intact à uRainWetness=0, toute la ville mouillée pendant la pluie
+              float effThreshold = threshold - uRainWetness * 0.34;
+              float effWetnessField = mix(wetnessField, max(wetnessField, 0.88), uRainWetness);
+              float wetMask = smoothstep(effThreshold - 0.12, effThreshold + 0.12, effWetnessField);
+              float soakedMask = smoothstep(effThreshold + 0.04, effThreshold + 0.22, effWetnessField);
+              float puddleField = effWetnessField * 0.85 + (1.0 - micro) * 0.15;
+              float puddleMask = smoothstep(effThreshold + 0.18 - uRainWetness * 0.08, effThreshold + 0.30 - uRainWetness * 0.08, puddleField);
 
               // Niveau 1 (wetMask = 0) strictement inchangé (1.0) ; assombrissement progressif pour niveaux 2, 3 et 4
               float dampAlbedo = mix(0.84, 0.86, uSunset);
@@ -2418,13 +2444,53 @@ float wetFbm(vec2 p) {
             ).replace(
               '#include <normal_fragment_maps>',
               `#include <normal_fragment_maps>
-              // Lissage naturel des micro-normales dans les accumulations d'eau (niveau 4) sans toucher aux zones sèches
-              normal = normalize(mix(normal, geometryNormal, puddleMask * 0.78));`
+              // Lissage naturel des micro-normales dans les accumulations d'eau + ondes de pluie légères uniquement quand il pleut
+              float rippleWave = 0.0;
+              if (uRainIntensity > 0.02) {
+                vec2 rLocal = fract(vWetWorldPos.xz * 1.1) - 0.5;
+                float rPhase = fract(uRainTime * 1.35 + wetHash(floor(vWetWorldPos.xz * 1.1)) * 6.283);
+                float rDist = length(rLocal);
+                rippleWave = sin((rDist - rPhase * 0.45) * 34.0) * max(0.0, 1.0 - rDist * 3.0) * (1.0 - rPhase) * puddleMask * uRainIntensity * 0.14;
+              }
+              normal = normalize(mix(normal, geometryNormal + vec3(rippleWave, 0.0, rippleWave), puddleMask * 0.78));`
             );
           };
           mat.customProgramCacheKey = () => 'road_organic_wet_v5';
         }
         Object.assign(mat.userData, { registryKey: key, category: cfg.category, label: cfg.label, baseEnvIntensity: matParams.envMapIntensity });
+        if (key === 'sidewalk_surface') {
+          mat.onBeforeCompile = (shader) => {
+            shader.uniforms.uRainWetness = RAIN_SHARED_UNIFORMS.uRainWetness;
+            shader.uniforms.uRainIntensity = RAIN_SHARED_UNIFORMS.uRainIntensity;
+            shader.uniforms.uRainTime = RAIN_SHARED_UNIFORMS.uRainTime;
+            shader.uniforms.uShelterMask = RAIN_SHARED_UNIFORMS.uShelterMask;
+            shader.vertexShader = 'varying vec3 vSwWorldPos;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>',
+              '#include <begin_vertex>\nvSwWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+            );
+            shader.fragmentShader = `uniform float uRainWetness;
+uniform float uRainIntensity;
+uniform float uRainTime;
+uniform sampler2D uShelterMask;
+varying vec3 vSwWorldPos;
+` + shader.fragmentShader.replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
+              vec2 swMaskUv = (vSwWorldPos.xz + 600.0) / 1200.0;
+              float exposed = texture2D(uShelterMask, clamp(swMaskUv, 0.0, 1.0)).r;
+              float swWet = uRainWetness * exposed;
+              diffuseColor.rgb *= mix(1.0, 0.68, swWet);`
+            ).replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
+              vec2 swMaskUv2 = (vSwWorldPos.xz + 600.0) / 1200.0;
+              float exposed2 = texture2D(uShelterMask, clamp(swMaskUv2, 0.0, 1.0)).r;
+              float swWet2 = uRainWetness * exposed2;
+              roughnessFactor = mix(roughnessFactor, 0.24, swWet2);`
+            );
+          };
+          mat.customProgramCacheKey = () => 'sidewalk_rain_wet_v1';
+        }
         return mat;
       }
 
@@ -4624,27 +4690,333 @@ float wetFbm(vec2 p) {
     })();
     window.BUS_SHELTER_MANAGER = BUS_SHELTER_MANAGER;
 
-    // 3E. SYSTÈME CENTRALISÉ DE FEUX DE CIRCULATION GLB (Q1 / Q2 / Q3 — R2 CLOUDFLARE, SANS ANCIENS FEUX PIÉTONS PROVISOIRES)
-    const trafficLightsGroup = new THREE.Group();
-    scene.add(trafficLightsGroup);
+    // 3E-0. SYSTÈME DE CACHE CENTRALISÉ CLOUDFLARE R2 (Cache API + déduplication en vol + repli Safari)
+    const R2_ASSET_CACHE = (() => {
+      const CACHE_NAME = 'indexgang-r2-assets-v1';
+      const ASSET_VERSION = '2026-12-07';
+      const inFlight = new Map();
+      const memMeta = new Map();
+      const hasCacheApi = (typeof window !== 'undefined' && 'caches' in window && window.isSecureContext);
 
-    const TRAFFIC_LIGHT_URLS = {
-      american: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/FeuxTricolore/american_traffic_light.glb',
-      mastModern: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/FeuxTricolore/traffic_light%205.glb',
-      signal00: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/FeuxTricolore/traffic_signal00.glb',
-      oldVertical: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/FeuxTricolore/traffic_light.glb'
-    };
+      function buildCacheKey(url, version) {
+        const v = version || ASSET_VERSION;
+        return url + (url.includes('?') ? '&' : '?') + 'v=' + encodeURIComponent(v);
+      }
 
-    const TRAFFIC_LIGHT_SPECS = {
-      american:    { targetHeight: 4.85, isMastArm: false, label: 'american_traffic_light.glb' },
-      mastModern:  { targetHeight: 6.60, isMastArm: true,  label: 'traffic_light 5.glb' },
-      signal00:    { targetHeight: 6.40, isMastArm: true,  label: 'traffic_signal00.glb' },
-      oldVertical: { targetHeight: 4.75, isMastArm: false, label: 'traffic_light.glb' }
-    };
+      async function fetchArrayBuffer(url, version) {
+        const key = buildCacheKey(url, version);
+        if (inFlight.has(key)) return inFlight.get(key);
 
-    const TRAFFIC_LIGHT_SLOTS = [];
+        const promise = (async () => {
+          // 1. Tenter lecture depuis Cache API (si disponible et non purgé par Safari)
+          if (hasCacheApi) {
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              const cached = await cache.match(key);
+              if (cached && cached.ok) {
+                memMeta.set(key, { source: 'cache', size: Number(cached.headers.get('content-length') || 0) });
+                return await cached.arrayBuffer();
+              }
+            } catch (e) {
+              // Repli silencieux si Safari bloque/purge Cache API (navigation privée, quota)
+            }
+          }
 
-    const TRAFFIC_LIGHT_MANAGER = (() => {
+          // 2. Téléchargement réseau unique depuis Cloudflare R2
+          const resp = await fetch(url, { mode: 'cors', credentials: 'omit' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status} pour ${url}`);
+          const buf = await resp.arrayBuffer();
+
+          // 3. Mise en cache asynchrone non-bloquante pour les prochains lancements
+          if (hasCacheApi) {
+            try {
+              const cache = await caches.open(CACHE_NAME);
+              const toStore = new Response(buf.slice(0), {
+                status: 200,
+                headers: {
+                  'Content-Type': resp.headers.get('Content-Type') || 'model/gltf-binary',
+                  'X-Asset-Version': version || ASSET_VERSION
+                }
+              });
+              await cache.put(key, toStore);
+            } catch (e) {
+              // Ignorer erreur de quota Safari sans jamais bloquer le jeu
+            }
+          }
+          memMeta.set(key, { source: 'network', size: buf.byteLength });
+          return buf;
+        })();
+
+        inFlight.set(key, promise);
+        try {
+          return await promise;
+        } finally {
+          inFlight.delete(key);
+        }
+      }
+
+      async function deleteMatching(substrings) {
+        if (!Array.isArray(substrings) || substrings.length === 0) return 0;
+        let removed = 0;
+        Array.from(memMeta.keys()).forEach(k => {
+          if (substrings.some(s => k.includes(s))) { memMeta.delete(k); removed++; }
+        });
+        if (hasCacheApi) {
+          try {
+            const cache = await caches.open(CACHE_NAME);
+            const keys = await cache.keys();
+            for (let i = 0; i < keys.length; i++) {
+              const reqUrl = keys[i].url || '';
+              if (substrings.some(s => reqUrl.includes(s))) {
+                await cache.delete(keys[i]);
+                removed++;
+              }
+            }
+          } catch (e) {}
+        }
+        return removed;
+      }
+
+      async function clearCache() {
+        memMeta.clear();
+        if (!hasCacheApi) return false;
+        try { return await caches.delete(CACHE_NAME); } catch (e) { return false; }
+      }
+
+      return {
+        version: ASSET_VERSION,
+        cacheName: CACHE_NAME,
+        isCacheApiAvailable: hasCacheApi,
+        fetchArrayBuffer,
+        deleteMatching,
+        clearCache,
+        getStats() {
+          const entries = {};
+          memMeta.forEach((v, k) => { entries[k] = v; });
+          return { cacheName: CACHE_NAME, version: ASSET_VERSION, entries };
+        }
+      };
+    })();
+    window.R2_ASSET_CACHE = R2_ASSET_CACHE;
+
+    // 3E. SYSTÈME PROCÉDURAL COMPLET DE FEUX DE CIRCULATION (THREE.JS PUR, SANS GLB)
+    //     - Nettoyage ciblé des anciennes entrées GLB dans R2_ASSET_CACHE
+    if (window.R2_ASSET_CACHE && typeof window.R2_ASSET_CACHE.deleteMatching === 'function') {
+      window.R2_ASSET_CACHE.deleteMatching([
+        'FeuxTricolore/',
+        'american_traffic_light.glb',
+        'traffic_light%205.glb',
+        'traffic_signal00.glb',
+        'traffic_light.glb'
+      ]).catch(() => {});
+    }
+
+    const vehicleTrafficLightsGroup = new THREE.Group();
+    vehicleTrafficLightsGroup.name = 'VehicleTrafficLightsGroup';
+    const pedestrianSignalsGroup = new THREE.Group();
+    pedestrianSignalsGroup.name = 'PedestrianSignalsGroup';
+    scene.add(vehicleTrafficLightsGroup, pedestrianSignalsGroup);
+
+    // 3E-1. REGISTRE CENTRALISÉ DES MATÉRIAUX & TEXTURES PERSONNALISABLES
+    const TRAFFIC_SIGNAL_MATERIALS = (() => {
+      const texLoader = new THREE.TextureLoader();
+      if (typeof texLoader.setCrossOrigin === 'function') texLoader.setCrossOrigin('anonymous');
+
+      // Générateur propre de textures par défaut pour les écrans piétons (facilement remplaçables)
+      function createDefaultPedSymbolTexture(type) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#090d14';
+        ctx.fillRect(0, 0, 128, 128);
+
+        if (type === 'walk') {
+          // Symbole piéton blanc lumineux
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          // Tête
+          ctx.beginPath();
+          ctx.arc(66, 26, 10, 0, Math.PI * 2);
+          ctx.fill();
+          // Torse
+          ctx.lineWidth = 11;
+          ctx.beginPath();
+          ctx.moveTo(64, 40);
+          ctx.lineTo(60, 74);
+          ctx.stroke();
+          // Bras
+          ctx.lineWidth = 8;
+          ctx.beginPath();
+          ctx.moveTo(40, 62);
+          ctx.lineTo(62, 46);
+          ctx.lineTo(86, 64);
+          ctx.stroke();
+          // Jambes en marche
+          ctx.lineWidth = 9;
+          ctx.beginPath();
+          ctx.moveTo(60, 74);
+          ctx.lineTo(42, 108);
+          ctx.moveTo(60, 74);
+          ctx.lineTo(82, 108);
+          ctx.stroke();
+        } else {
+          // Symbole main rouge-orange DON'T WALK
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineCap = 'round';
+          // Paume
+          ctx.beginPath();
+          ctx.roundRect ? ctx.roundRect(42, 54, 44, 44, 10) : ctx.fillRect(42, 54, 44, 44);
+          ctx.fill();
+          // 4 doigts + pouce
+          ctx.lineWidth = 8;
+          [46, 58, 70, 82].forEach((xPos, idx) => {
+            ctx.beginPath();
+            ctx.moveTo(xPos, 56);
+            ctx.lineTo(xPos, idx === 0 ? 32 : (idx === 3 ? 34 : 24));
+            ctx.stroke();
+          });
+          ctx.beginPath();
+          ctx.moveTo(42, 74);
+          ctx.lineTo(28, 56);
+          ctx.stroke();
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        if (THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      const mats = {
+        // 3 variantes de finitions métalliques (poteaux / bras) par quartier avec micro-grain léger (64x64)
+        ...(() => {
+          function makeMetalGrainTex(contrast, streak) {
+            const c = document.createElement('canvas');
+            c.width = 64; c.height = 64;
+            const ctx = c.getContext('2d');
+            const img = ctx.createImageData(64, 64);
+            let s = 1337;
+            for (let y = 0; y < 64; y++) {
+              const rowBias = streak ? (((s = (s * 1664525 + 1013904223) >>> 0) % 24) - 12) : 0;
+              for (let x = 0; x < 64; x++) {
+                s = (s * 1664525 + 1013904223) >>> 0;
+                const v = Math.max(40, Math.min(240, 140 + (((s % 64) - 32) * contrast) + rowBias));
+                const idx = (y * 64 + x) * 4;
+                img.data[idx] = v; img.data[idx + 1] = v; img.data[idx + 2] = v; img.data[idx + 3] = 255;
+              }
+            }
+            ctx.putImageData(img, 0, 0);
+            const t = new THREE.CanvasTexture(c);
+            t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+            t.repeat.set(2, 6);
+            return t;
+          }
+          const gQ1 = makeMetalGrainTex(0.45, true);
+          const gQ2 = makeMetalGrainTex(0.85, false);
+          const gQ3 = makeMetalGrainTex(1.35, false);
+          return {
+            pole_Q1: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.34, metalness: 0.76, roughnessMap: gQ1, bumpMap: gQ1, bumpScale: 0.004 }),
+            pole_Q2: new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.50, metalness: 0.58, roughnessMap: gQ2, bumpMap: gQ2, bumpScale: 0.008 }),
+            pole_Q3: new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.66, metalness: 0.44, roughnessMap: gQ3, bumpMap: gQ3, bumpScale: 0.014 }),
+            housing_Q1: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.36, metalness: 0.48, roughnessMap: gQ1 }),
+            housing_Q2: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.48, metalness: 0.25, roughnessMap: gQ2 }),
+            housing_Q3: new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.64, metalness: 0.20, roughnessMap: gQ3, bumpMap: gQ3, bumpScale: 0.008 })
+          };
+        })(),
+
+        // Visières, colliers et boîtiers piétons partagés
+        visor: new THREE.MeshStandardMaterial({ color: 0x090d14, roughness: 0.70, metalness: 0.20, side: THREE.DoubleSide }),
+        pedHousing: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.58, metalness: 0.35 }),
+        pedButtonBody: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.50, metalness: 0.30 }),
+        pedButtonCap: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.30, metalness: 0.80 }),
+
+        // Lentille lumineuse 3D partagée (teintée par instanceColor pour R/J/V, rendu vif sans écrasement toneMapping)
+        vehicleLens: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+        vehicleGlow: (() => {
+          const gc = document.createElement('canvas');
+          gc.width = 64; gc.height = 64;
+          const gctx = gc.getContext('2d');
+          const grad = gctx.createRadialGradient(32, 32, 2, 32, 32, 32);
+          grad.addColorStop(0.0, 'rgba(255,255,255,0.90)');
+          grad.addColorStop(0.35, 'rgba(255,255,255,0.42)');
+          grad.addColorStop(1.0, 'rgba(255,255,255,0.0)');
+          gctx.fillStyle = grad;
+          gctx.fillRect(0, 0, 64, 64);
+          const gtex = new THREE.CanvasTexture(gc);
+          return new THREE.MeshBasicMaterial({
+            map: gtex,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.72,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false
+          });
+        })(),
+
+        // Écrans piétons dédiés et indépendants (remplaçables séparément)
+        pedScreenWalk: new THREE.MeshBasicMaterial({ map: createDefaultPedSymbolTexture('walk'), color: 0xffffff }),
+        pedScreenDontWalk: new THREE.MeshBasicMaterial({ map: createDefaultPedSymbolTexture('dont_walk'), color: 0xffffff })
+      };
+
+      function applyTextureToMat(mat, url, options = {}) {
+        return new Promise((resolve, reject) => {
+          texLoader.load(url, tex => {
+            if (options.isColor !== false && THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+            if (options.repeat) tex.repeat.set(options.repeat.x || 1, options.repeat.y || 1);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.needsUpdate = true;
+            const slot = options.slot || 'map';
+            if (mat[slot] && typeof mat[slot].dispose === 'function') mat[slot].dispose();
+            mat[slot] = tex;
+            if (options.color !== undefined) mat.color.set(options.color);
+            mat.needsUpdate = true;
+            resolve(mat);
+          }, undefined, reject);
+        });
+      }
+
+      return {
+        materials: mats,
+        setPoleTexture(districtId, url, options) {
+          const mat = mats['pole_' + districtId];
+          if (!mat) return Promise.reject(new Error('Quartier invalide: ' + districtId));
+          return applyTextureToMat(mat, url, options);
+        },
+        setHousingTexture(districtId, url, options) {
+          const mat = mats['housing_' + districtId];
+          if (!mat) return Promise.reject(new Error('Quartier invalide: ' + districtId));
+          return applyTextureToMat(mat, url, options);
+        },
+        setPedestrianTextures({ walkUrl, dontWalkUrl, walkTexture, dontWalkTexture } = {}) {
+          const tasks = [];
+          if (walkTexture) {
+            if (mats.pedScreenWalk.map && mats.pedScreenWalk.map.dispose) mats.pedScreenWalk.map.dispose();
+            mats.pedScreenWalk.map = walkTexture;
+            mats.pedScreenWalk.needsUpdate = true;
+          } else if (walkUrl) {
+            tasks.push(applyTextureToMat(mats.pedScreenWalk, walkUrl, { isColor: true }));
+          }
+          if (dontWalkTexture) {
+            if (mats.pedScreenDontWalk.map && mats.pedScreenDontWalk.map.dispose) mats.pedScreenDontWalk.map.dispose();
+            mats.pedScreenDontWalk.map = dontWalkTexture;
+            mats.pedScreenDontWalk.needsUpdate = true;
+          } else if (dontWalkUrl) {
+            tasks.push(applyTextureToMat(mats.pedScreenDontWalk, dontWalkUrl, { isColor: true }));
+          }
+          return Promise.all(tasks);
+        }
+      };
+    })();
+    window.TRAFFIC_SIGNAL_MATERIALS = TRAFFIC_SIGNAL_MATERIALS;
+
+    // 3E-2. ANALYSE DES INTERSECTIONS & COORDINATION SÉCURISÉE
+    const INTERSECTION_SIGNAL_COORDINATOR = (() => {
       const curbH = CITY_CONFIG.curbHeight;
       const busStops = (window.__TRAFFIC_MARKINGS_DATA && window.__TRAFFIC_MARKINGS_DATA.busStopsList) || [];
       const sidewalkUtils = UTILITY_SLOTS.filter(s => s.surface === 'sidewalk');
@@ -4668,7 +5040,13 @@ float wetFbm(vec2 p) {
         return null;
       }
 
-      function findClearPos(baseX, baseZ, nudges, minSepSame, existingList) {
+      function findClearCornerPos(baseX, baseZ, csx, csz, existingList) {
+        const nudges = [
+          [0, 0],
+          [csx * 1.1, 0],
+          [0, csz * 1.1],
+          [csx * 1.8, csz * 0.8]
+        ];
         for (let k = 0; k < nudges.length; k++) {
           const tx = baseX + nudges[k][0];
           const tz = baseZ + nudges[k][1];
@@ -4693,17 +5071,17 @@ float wetFbm(vec2 p) {
           }
           if (blocked) continue;
           for (let i = 0; i < existingList.length; i++) {
-            if (Math.hypot(existingList[i].x - tx, existingList[i].z - tz) < minSepSame) { blocked = true; break; }
+            if (Math.hypot(existingList[i].x - tx, existingList[i].z - tz) < 2.2) { blocked = true; break; }
           }
           if (!blocked) return { x: tx, z: tz, blockId: blk.id };
         }
         return null;
       }
 
-      const intersections = [];
       const ns = ROADS_GRID.ns;
       const ew = ROADS_GRID.ew;
-      let tlCounter = 1;
+      const intersections = [];
+      const cornerAnchors = []; // 112 emplacements exacts calculés depuis les voies & passages piétons
 
       function shouldSignalizeIntersection(i, j, nsType, ewType, distId) {
         const isPerimeter = (i === 0 || i === ns.length - 1 || j === 0 || j === ew.length - 1);
@@ -4719,31 +5097,6 @@ float wetFbm(vec2 p) {
         return false;
       }
 
-      // Choix réfléchi du modèle GLB selon le quartier et la largeur du carrefour
-      function pickModelKeyForIntersection(distId, nsType, ewType, i, j) {
-        const hasAvenue = (nsType === 'AVENUE' || ewType === 'AVENUE');
-        const hasSmall = (nsType === 'SMALL' || ewType === 'SMALL');
-        const wideCross = hasAvenue && !hasSmall;
-        const hash = Math.abs(i * 7 + j * 11);
-
-        if (distId === 'Q1') {
-          // Garde-Ciel : moderne & propre (american_traffic_light + traffic_light 5)
-          return wideCross ? 'mastModern' : 'american';
-        }
-        if (distId === 'Q2') {
-          // Résidence : principalement american + mastModern, avec signal00 ponctuellement
-          if (wideCross) {
-            return (hash % 4 === 0) ? 'signal00' : 'mastModern';
-          }
-          return (hash % 3 === 0) ? 'signal00' : 'american';
-        }
-        // Q3 — Logement : plus ancien (oldVertical + signal00) avec présence garantie d'american & mastModern
-        if (wideCross) {
-          return (i % 2 === 0 && j % 2 === 1) ? 'mastModern' : 'signal00';
-        }
-        return (j % 2 === 0) ? 'american' : 'oldVertical';
-      }
-
       for (let i = 0; i < ns.length; i++) {
         const nsRoad = ns[i];
         const nw = CITY_CONFIG.roadTypes[nsRoad.type].width;
@@ -4751,231 +5104,575 @@ float wetFbm(vec2 p) {
           const ewRoad = ew[j];
           const ewW = CITY_CONFIG.roadTypes[ewRoad.type].width;
           const distId = getDistrictAt(nsRoad.x);
-
           if (!shouldSignalizeIntersection(i, j, nsRoad.type, ewRoad.type, distId)) continue;
 
           const interId = `INT_${i}_${j}`;
           const cx = nsRoad.x;
           const cz = ewRoad.z;
-          const modelKey = pickModelKeyForIntersection(distId, nsRoad.type, ewRoad.type, i, j);
+          const hasAvenue = (nsRoad.type === 'AVENUE' || ewRoad.type === 'AVENUE');
+          const hasSmall = (nsRoad.type === 'SMALL' || ewRoad.type === 'SMALL');
+          const useMastArm = hasAvenue && !hasSmall;
 
           const nsGreen = nsRoad.type === 'AVENUE' ? 14.0 : (ewRoad.type === 'AVENUE' ? 8.5 : 11.0);
           const ewGreen = ewRoad.type === 'AVENUE' ? 14.0 : (nsRoad.type === 'AVENUE' ? 8.5 : 11.0);
           const yellowDur = 3.0;
           const allRedDur = 1.5;
-          const pedClearanceLead = 4.0;
           const cycleDur = nsGreen + yellowDur + allRedDur + ewGreen + yellowDur + allRedDur;
           const phaseOffset = ((i * 4.7 + j * 3.3) % cycleDur);
 
-          const interState = {
+          const inter = {
             id: interId,
-            i, j, x: cx, z: cz, distId, modelKey,
-            nsGreen, ewGreen, yellowDur, allRedDur, pedClearanceLead, cycleDur, phaseOffset,
-            nsState: 'green',
-            ewState: 'red',
-            pedNsWalk: 'walk',
-            pedEwWalk: 'dont_walk',
-            pedCountdownSec: 0,
-            lastKey: '',
-            slots: []
+            i, j, x: cx, z: cz, distId,
+            nsType: nsRoad.type, ewType: ewRoad.type,
+            useMastArm,
+            nsGreen, ewGreen, yellowDur, allRedDur, cycleDur, phaseOffset,
+            pedCallPending: { NS: false, EW: false }
           };
+          intersections.push(inter);
 
           const cornerInset = 1.05;
-          // Angles opposés (far-side corners) : le feu regarde la voie arrivante ; s'il a un bras horizontal (-X local), il surplombe la chaussée
           const approaches = [
-            { active: j > 0, dirGroup: 'NS', pedWalkGroup: 'EW', sx: cx - nw / 2 - cornerInset, sz: cz + ewW / 2 + cornerInset, csx: -1, csz: 1, rotY: Math.PI },
-            { active: j < ew.length - 1, dirGroup: 'NS', pedWalkGroup: 'EW', sx: cx + nw / 2 + cornerInset, sz: cz - ewW / 2 - cornerInset, csx: 1, csz: -1, rotY: 0 },
-            { active: i > 0, dirGroup: 'EW', pedWalkGroup: 'NS', sx: cx + nw / 2 + cornerInset, sz: cz + ewW / 2 + cornerInset, csx: 1, csz: 1, rotY: -Math.PI / 2 },
-            { active: i < ns.length - 1, dirGroup: 'EW', pedWalkGroup: 'NS', sx: cx - nw / 2 - cornerInset, sz: cz - ewW / 2 - cornerInset, csx: -1, csz: -1, rotY: Math.PI / 2 }
+            // Coin SW : véhicule Sud (+Z) face -Z (rotY = PI), piéton traversée Sud (EW) face +X (pedRotY = PI/2)
+            { active: j > 0, dirGroup: 'NS', pedWalkGroup: 'EW', sx: cx - nw / 2 - cornerInset, sz: cz + ewW / 2 + cornerInset, csx: -1, csz: 1, vehRotY: Math.PI, pedRotY: Math.PI / 2, roadWidth: nw },
+            // Coin NE : véhicule Nord (-Z) face +Z (rotY = 0), piéton traversée Nord (EW) face -X (pedRotY = -PI/2)
+            { active: j < ew.length - 1, dirGroup: 'NS', pedWalkGroup: 'EW', sx: cx + nw / 2 + cornerInset, sz: cz - ewW / 2 - cornerInset, csx: 1, csz: -1, vehRotY: 0, pedRotY: -Math.PI / 2, roadWidth: nw },
+            // Coin SE : véhicule Est (+X) face -X (rotY = -PI/2), piéton traversée Est (NS) face -Z (pedRotY = PI)
+            { active: i > 0, dirGroup: 'EW', pedWalkGroup: 'NS', sx: cx + nw / 2 + cornerInset, sz: cz + ewW / 2 + cornerInset, csx: 1, csz: 1, vehRotY: -Math.PI / 2, pedRotY: Math.PI, roadWidth: ewW },
+            // Coin NW : véhicule Ouest (-X) face +X (rotY = PI/2), piéton traversée Ouest (NS) face +Z (pedRotY = 0)
+            { active: i < ns.length - 1, dirGroup: 'EW', pedWalkGroup: 'NS', sx: cx - nw / 2 - cornerInset, sz: cz - ewW / 2 - cornerInset, csx: -1, csz: -1, vehRotY: Math.PI / 2, pedRotY: 0, roadWidth: ewW }
           ];
 
           approaches.forEach(ap => {
             if (!ap.active) return;
-            const nudges = [
-              [0, 0],
-              [ap.csx * 1.1, 0],
-              [0, ap.csz * 1.1],
-              [ap.csx * 1.8, ap.csz * 0.8]
-            ];
-            const pos = findClearPos(ap.sx, ap.sz, nudges, 2.2, TRAFFIC_LIGHT_SLOTS);
+            const pos = findClearCornerPos(ap.sx, ap.sz, ap.csx, ap.csz, cornerAnchors);
             if (!pos) return;
-
-            const slot = {
-              id: 'TL_' + String(tlCounter++).padStart(4, '0'),
-              intersectionId: interId,
+            cornerAnchors.push({
+              intersection: inter,
               districtId: distId,
-              modelKey,
-              directionGroup: ap.dirGroup,
+              blockId: pos.blockId,
+              dirGroup: ap.dirGroup,
               pedWalkGroup: ap.pedWalkGroup,
               x: Number(pos.x.toFixed(3)),
               y: curbH,
               z: Number(pos.z.toFixed(3)),
-              rotY: ap.rotY,
-              scale: 1.0,
-              anchor: 'base_bottom_center',
-              slotIndex: TRAFFIC_LIGHT_SLOTS.length,
-              getState: () => ({
-                vehicle: ap.dirGroup === 'NS' ? interState.nsState : interState.ewState,
-                pedestrian: ap.pedWalkGroup === 'NS' ? interState.pedNsWalk : interState.pedEwWalk,
-                countdownSec: (ap.pedWalkGroup === 'NS' ? interState.pedNsWalk : interState.pedEwWalk) === 'clearance' ? interState.pedCountdownSec : 0
-              })
-            };
-            TRAFFIC_LIGHT_SLOTS.push(slot);
-            interState.slots.push(slot);
+              vehRotY: ap.vehRotY,
+              pedRotY: ap.pedRotY,
+              useMastArm,
+              roadWidth: ap.roadWidth
+            });
           });
-
-          if (interState.slots.length > 0) {
-            intersections.push(interState);
-          }
         }
       }
 
-      // Cache centralisé GLB + InstancedMesh par sous-mesh (optimisé iPhone Safari : ~11 draw calls au total, zéro clonage lourd)
-      const glbCache = new Map();
-      const modelGroups = {};
-      const slotBindings = new Array(TRAFFIC_LIGHT_SLOTS.length);
-      const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
-      if (gltfLoader && typeof gltfLoader.setCrossOrigin === 'function') {
-        gltfLoader.setCrossOrigin('anonymous');
+      return { intersections, cornerAnchors };
+    })();
+
+      // Utilitaire léger de fusion de géométries (zéro dépendance externe, garde un minimum de draw calls sur iPhone)
+    function mergeGeometriesSimple(geos) {
+        let totalVerts = 0;
+        let totalIndices = 0;
+        const prepared = geos.map(g => {
+          const ng = g.index ? g.toNonIndexed() : g;
+          if (!ng.attributes.normal) ng.computeVertexNormals();
+          totalVerts += ng.attributes.position.count;
+          totalIndices += ng.attributes.position.count;
+          return ng;
+        });
+        const pos = new Float32Array(totalVerts * 3);
+        const norm = new Float32Array(totalVerts * 3);
+        const uv = new Float32Array(totalVerts * 2);
+        let vOff = 0;
+        prepared.forEach(g => {
+          const pArr = g.attributes.position.array;
+          const nArr = g.attributes.normal.array;
+          const uArr = g.attributes.uv ? g.attributes.uv.array : null;
+          pos.set(pArr, vOff * 3);
+          norm.set(nArr, vOff * 3);
+          if (uArr) uv.set(uArr, vOff * 2);
+          vOff += g.attributes.position.count;
+        });
+        const out = new THREE.BufferGeometry();
+        out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        out.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+        out.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        return out;
       }
 
-      // Normalise le pivot au sol (y = 0) et la hauteur cible sans déformer le modèle
-      function prepareGLBTemplate(rawScene, modelKey) {
-        const spec = TRAFFIC_LIGHT_SPECS[modelKey] || { targetHeight: 5.0, isMastArm: false };
-        rawScene.updateMatrixWorld(true);
-        const box = new THREE.Box3().setFromObject(rawScene);
-        const size = new THREE.Vector3();
-        box.getSize(size);
 
-        const scaleFactor = size.y > 0.001 ? (spec.targetHeight / size.y) : 1.0;
+    // 3E-3. GESTIONNAIRE INDÉPENDANT DES FEUX AUTOMOBILES (VEHICLE_TRAFFIC_LIGHT_MANAGER)
+    const VEHICLE_TRAFFIC_LIGHT_MANAGER = (() => {
+      const slots = [];
+      const mats = TRAFFIC_SIGNAL_MATERIALS.materials;
+      const intersections = INTERSECTION_SIGNAL_COORDINATOR.intersections;
 
-        const wrapper = new THREE.Group();
-        const inner = rawScene;
-        inner.scale.setScalar(scaleFactor);
-        inner.updateMatrixWorld(true);
+      INTERSECTION_SIGNAL_COORDINATOR.cornerAnchors.forEach((a, idx) => {
+        const poleHeight = a.useMastArm ? 6.10 : 4.85;
+        const armLength = a.useMastArm ? Math.min(5.2, a.roadWidth * 0.24) : 0.42;
+        slots.push({
+          id: 'VTL_' + String(idx + 1).padStart(4, '0'),
+          intersectionId: a.intersection.id,
+          districtId: a.districtId,
+          directionGroup: a.dirGroup,
+          useMastArm: a.useMastArm,
+          x: a.x,
+          y: a.y,
+          z: a.z,
+          rotY: a.vehRotY,
+          poleHeight,
+          armLength,
+          scale: 1.0,
+          anchor: 'base_bottom_center',
+          state: 'red',
+          _inter: a.intersection
+        });
+      });
 
-        const scaledBox = new THREE.Box3().setFromObject(inner);
-        const scaledCenter = new THREE.Vector3();
-        const scaledSize = new THREE.Vector3();
-        scaledBox.getCenter(scaledCenter);
-        scaledBox.getSize(scaledSize);
+      function createRoundedRectShape(w, h, r) {
+        const s = new THREE.Shape();
+        const x = -w / 2, y = -h / 2;
+        s.moveTo(x + r, y);
+        s.lineTo(x + w - r, y);
+        s.quadraticCurveTo(x + w, y, x + w, y + r);
+        s.lineTo(x + w, y + h - r);
+        s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        s.lineTo(x + r, y + h);
+        s.quadraticCurveTo(x, y + h, x, y + h - r);
+        s.lineTo(x, y + r);
+        s.quadraticCurveTo(x, y, x + r, y);
+        return s;
+      }
 
-        let pivotX = scaledCenter.x;
-        if (spec.isMastArm && scaledSize.x > 2.0) {
-          pivotX = scaledBox.max.x - 0.35;
-        }
-        inner.position.set(-pivotX, -scaledBox.min.y, -scaledCenter.z);
-        wrapper.add(inner);
+      // Socle industriel moulé octogonal avec bride d'ancrage et boulons
+      const baseGeo = (() => {
+        const pts = [
+          new THREE.Vector2(0.00, 0.00),
+          new THREE.Vector2(0.27, 0.00),
+          new THREE.Vector2(0.27, 0.06),
+          new THREE.Vector2(0.23, 0.08),
+          new THREE.Vector2(0.18, 0.34),
+          new THREE.Vector2(0.14, 0.40),
+          new THREE.Vector2(0.125, 0.44),
+          new THREE.Vector2(0.00, 0.44)
+        ];
+        const skirt = new THREE.LatheGeometry(pts, 8);
+        const bolts = [0, 1, 2, 3].map(bi => {
+          const ang = (bi * Math.PI / 2) + Math.PI / 4;
+          const b = new THREE.CylinderGeometry(0.022, 0.022, 0.04, 6);
+          b.translate(Math.cos(ang) * 0.22, 0.075, Math.sin(ang) * 0.22);
+          return b;
+        });
+        return mergeGeometriesSimple([skirt, ...bolts]);
+      })();
 
-        if (spec.isMastArm) {
-          const checkBox = new THREE.Box3().setFromObject(wrapper);
-          if (Math.abs(checkBox.max.x) > Math.abs(checkBox.min.x) + 1.0) {
-            wrapper.rotation.y = Math.PI;
-          }
-        }
+      const poleGeo = new THREE.CylinderGeometry(0.082, 0.112, 1.0, 10);
+      const armGeo  = new THREE.CylinderGeometry(0.052, 0.078, 1.0, 8);
+      armGeo.rotateZ(Math.PI / 2);
 
-        wrapper.updateMatrixWorld(true);
+      // Bride / collier moulé avec plaques et boulons de serrage
+      const collarGeo = (() => {
+        const ring = new THREE.CylinderGeometry(0.118, 0.118, 0.18, 10);
+        const flange = new THREE.BoxGeometry(0.18, 0.22, 0.14);
+        flange.translate(-0.08, 0, 0);
+        const cap = new THREE.CylinderGeometry(0.105, 0.105, 0.06, 10);
+        cap.translate(0, 0.11, 0);
+        return mergeGeometriesSimple([ring, flange, cap]);
+      })();
+
+      // Hauban supérieur incliné pour potences d'avenues
+      const tieRodGeo = new THREE.CylinderGeometry(0.014, 0.014, 1.0, 5);
+      tieRodGeo.rotateZ(Math.PI / 2);
+
+      // Boîtier automobile industriel américain : 3 modules moulés chanfreinés + collerettes + embouts haut/bas
+      const housingGeo = (() => {
         const parts = [];
-        wrapper.traverse(obj => {
-          if (!obj.isMesh || !obj.geometry) return;
-          const nm = (obj.name || '').toLowerCase();
-          const matName = (obj.material && obj.material.name ? obj.material.name : '').toLowerCase();
-          const key = nm + ' ' + matName;
-          let role = 'body';
-          if (key.includes('dont') || key.includes('hand') || key.includes('stop_ped')) role = 'dontWalk';
-          else if (key.includes('walk') || key.includes('ped_go')) role = 'walk';
-          else if (key.includes('red')) role = 'red';
-          else if (key.includes('yellow') || key.includes('amber')) role = 'yellow';
-          else if (key.includes('green')) role = 'green';
+        // Colonne arrière structurale + embouts de fixation
+        const spine = new THREE.BoxGeometry(0.28, 1.08, 0.16);
+        spine.translate(0, 0, -0.04);
+        parts.push(spine);
 
-          parts.push({
-            geometry: obj.geometry,
-            material: obj.material,
-            localMatrix: obj.matrixWorld.clone(),
-            role
+        const topCap = new THREE.CylinderGeometry(0.06, 0.08, 0.09, 8);
+        topCap.translate(0, 0.56, -0.02);
+        const botCap = new THREE.CylinderGeometry(0.08, 0.06, 0.08, 8);
+        botCap.translate(0, -0.56, -0.02);
+        parts.push(topCap, botCap);
+
+        // 3 compartiments moulés à angles arrondis + rebord de lentille
+        const cellShape = createRoundedRectShape(0.36, 0.33, 0.06);
+        [-0.32, 0.0, 0.32].forEach(cy => {
+          const cell = new THREE.ExtrudeGeometry(cellShape, {
+            depth: 0.22,
+            bevelEnabled: true,
+            bevelThickness: 0.02,
+            bevelSize: 0.02,
+            bevelSegments: 2,
+            curveSegments: 4
           });
+          cell.translate(0, cy, -0.10);
+          parts.push(cell);
+
+          const bezel = new THREE.TorusGeometry(0.112, 0.016, 6, 14);
+          bezel.translate(0, cy, 0.135);
+          parts.push(bezel);
         });
-        return parts;
-      }
+        return mergeGeometriesSimple(parts);
+      })();
 
-      function loadModelOnce(modelKey, url) {
-        if (glbCache.has(modelKey)) return glbCache.get(modelKey);
-        if (!gltfLoader) return Promise.reject(new Error('GLTFLoader indisponible'));
-        const p = new Promise((resolve, reject) => {
-          gltfLoader.load(
-            url,
-            gltf => resolve(prepareGLBTemplate(gltf.scene, modelKey)),
-            undefined,
-            err => {
-              console.warn('[TRAFFIC_LIGHT_MANAGER] Échec chargement GLB:', modelKey, url, err);
-              reject(err);
-            }
-          );
-        });
-        glbCache.set(modelKey, p);
-        return p;
-      }
+      // Casquette tunnel profonde américaine (240° autour de la lentille, inclinée vers le bas)
+      const visorGeo = (() => {
+        const hood = new THREE.CylinderGeometry(0.122, 0.132, 0.24, 12, 1, true, -Math.PI * 0.65, Math.PI * 1.30);
+        hood.rotateZ(Math.PI / 2);
+        hood.rotateY(Math.PI / 2);
+        hood.rotateX(0.14); // Légèrement inclinée vers le bas pour bloquer le soleil
+        return hood;
+      })();
 
-      function instantiateModelForSlots(modelKey, parts) {
-        if (modelGroups[modelKey]) {
-          trafficLightsGroup.remove(modelGroups[modelKey]);
-        }
-        const matchingSlots = TRAFFIC_LIGHT_SLOTS.filter(s => s.modelKey === modelKey);
-        if (matchingSlots.length === 0 || !parts || parts.length === 0) return;
+      // Dôme 3D proéminent ("la boule") + halo lumineux actif
+      const lensGeo = new THREE.SphereGeometry(0.102, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+      lensGeo.rotateX(Math.PI / 2);
+      const glowGeo = new THREE.PlaneGeometry(0.42, 0.42);
 
-        const grp = new THREE.Group();
-        grp.name = `TrafficLights_${modelKey}`;
-        modelGroups[modelKey] = grp;
+      const COL_ON  = { red: new THREE.Color(0xc81414), yellow: new THREE.Color(0xc26a00), green: new THREE.Color(0x05963e) };
+      const COL_OFF = { red: new THREE.Color(0x352828), yellow: new THREE.Color(0x353126), green: new THREE.Color(0x26342b) };
 
-        const slotObj = new THREE.Object3D();
-        const finalMat = new THREE.Matrix4();
+      const lensBatches = []; // [{ redInst, yellowInst, greenInst, localSlots }]
+      const dummy = new THREE.Object3D();
+      const tmpVec = new THREE.Vector3();
+      const yAxis = new THREE.Vector3(0, 1, 0);
 
-        parts.forEach(part => {
-          const inst = new THREE.InstancedMesh(part.geometry, part.material, matchingSlots.length);
-          inst.matrixAutoUpdate = false;
+      ['Q1', 'Q2', 'Q3'].forEach(distId => {
+        const dSlots = slots.filter(s => s.districtId === distId);
+        if (dSlots.length === 0) return;
 
-          matchingSlots.forEach((slot, localIdx) => {
-            slotObj.position.set(slot.x, slot.y, slot.z);
-            slotObj.rotation.set(0, slot.rotY, 0);
-            slotObj.scale.setScalar(slot.scale);
-            slotObj.updateMatrix();
-            finalMat.multiplyMatrices(slotObj.matrix, part.localMatrix);
-            inst.setMatrixAt(localIdx, finalMat);
+        const poleMat = mats['pole_' + distId];
+        const housingMat = mats['housing_' + distId];
+        const n = dSlots.length;
 
-            if (part.role !== 'body') {
-              if (!slotBindings[slot.slotIndex]) slotBindings[slot.slotIndex] = [];
-              slotBindings[slot.slotIndex].push({ inst, localIdx, role: part.role, baseMatrix: finalMat.clone() });
-            }
+        const baseInst    = new THREE.InstancedMesh(baseGeo, poleMat, n);
+        const poleInst    = new THREE.InstancedMesh(poleGeo, poleMat, n);
+        const armInst     = new THREE.InstancedMesh(armGeo, poleMat, n);
+        const tieInst     = new THREE.InstancedMesh(tieRodGeo, poleMat, n);
+        const collarInst  = new THREE.InstancedMesh(collarGeo, poleMat, n);
+        const housingInst = new THREE.InstancedMesh(housingGeo, housingMat, n);
+        const visorInst   = new THREE.InstancedMesh(visorGeo, mats.visor, n * 3);
+        const redInst     = new THREE.InstancedMesh(lensGeo, mats.vehicleLens, n);
+        const yellowInst  = new THREE.InstancedMesh(lensGeo, mats.vehicleLens, n);
+        const greenInst   = new THREE.InstancedMesh(lensGeo, mats.vehicleLens, n);
+        const glowInst    = new THREE.InstancedMesh(glowGeo, mats.vehicleGlow, n);
+        const glowMatrices = new Array(n);
+
+        dSlots.forEach((s, i) => {
+          // 1. Socle moulé octogonal ancré au sol (y = s.y)
+          dummy.position.set(s.x, s.y, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          baseInst.setMatrixAt(i, dummy.matrix);
+
+          // 2. Poteau vertical
+          dummy.position.set(s.x, s.y + s.poleHeight / 2, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(1, s.poleHeight, 1);
+          dummy.updateMatrix();
+          poleInst.setMatrixAt(i, dummy.matrix);
+
+          // 3. Bras horizontal / support latéral (-X local = au-dessus de la voie)
+          const armY = s.useMastArm ? (s.y + s.poleHeight - 0.35) : (s.y + s.poleHeight - 0.55);
+          tmpVec.set(-s.armLength * 0.5, 0, 0).applyAxisAngle(yAxis, s.rotY);
+          dummy.position.set(s.x + tmpVec.x, armY, s.z + tmpVec.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(s.armLength, 1, 1);
+          dummy.updateMatrix();
+          armInst.setMatrixAt(i, dummy.matrix);
+
+          // Hauban incliné sur potence d'avenue
+          if (s.useMastArm) {
+            const topY = s.y + s.poleHeight - 0.05;
+            const midArmY = (armY + topY) * 0.5;
+            const span = s.armLength * 0.78;
+            const dy = topY - armY;
+            const rodLen = Math.hypot(span, dy);
+            const tilt = Math.atan2(dy, span);
+            tmpVec.set(-span * 0.5, 0, 0).applyAxisAngle(yAxis, s.rotY);
+            dummy.position.set(s.x + tmpVec.x, midArmY, s.z + tmpVec.z);
+            dummy.rotation.set(0, s.rotY, -tilt);
+            dummy.scale.set(rodLen, 1, 1);
+          } else {
+            dummy.position.set(s.x, armY, s.z);
+            dummy.rotation.set(0, s.rotY, 0);
+            dummy.scale.set(0.001, 0.001, 0.001);
+          }
+          dummy.updateMatrix();
+          tieInst.setMatrixAt(i, dummy.matrix);
+
+          // Collier moulé de fixation sur le poteau
+          dummy.position.set(s.x, armY, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          collarInst.setMatrixAt(i, dummy.matrix);
+
+          // 4. Boîtier 3 feux suspendu au bout du bras (-X local)
+          const headXLocal = s.useMastArm ? (-s.armLength * 0.85) : (-s.armLength);
+          const headY = armY - 0.56;
+          tmpVec.set(headXLocal, 0, 0.08).applyAxisAngle(yAxis, s.rotY);
+          const hx = s.x + tmpVec.x;
+          const hz = s.z + tmpVec.z;
+          dummy.position.set(hx, headY, hz);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(1, 1, 1);
+          dummy.updateMatrix();
+          housingInst.setMatrixAt(i, dummy.matrix);
+
+          // 5. Visières + 3 lentilles (Rouge haut, Orange milieu, Vert bas)
+          const offsetsY = [0.31, 0.0, -0.31];
+          const lensArr = [redInst, yellowInst, greenInst];
+          const slotGlowMats = {};
+          const roleNames = ['red', 'yellow', 'green'];
+          offsetsY.forEach((oy, li) => {
+            tmpVec.set(0, oy + 0.03, 0.19).applyAxisAngle(yAxis, s.rotY);
+            dummy.position.set(hx + tmpVec.x, headY + tmpVec.y, hz + tmpVec.z);
+            dummy.rotation.set(0, s.rotY, 0);
+            dummy.updateMatrix();
+            visorInst.setMatrixAt(i * 3 + li, dummy.matrix);
+
+            tmpVec.set(0, oy, 0.132).applyAxisAngle(yAxis, s.rotY);
+            dummy.position.set(hx + tmpVec.x, headY + tmpVec.y, hz + tmpVec.z);
+            dummy.rotation.set(0, s.rotY, 0);
+            dummy.updateMatrix();
+            lensArr[li].setMatrixAt(i, dummy.matrix);
+
+            tmpVec.set(0, oy, 0.245).applyAxisAngle(yAxis, s.rotY);
+            dummy.position.set(hx + tmpVec.x, headY + tmpVec.y, hz + tmpVec.z);
+            dummy.rotation.set(0, s.rotY, 0);
+            dummy.updateMatrix();
+            slotGlowMats[roleNames[li]] = dummy.matrix.clone();
           });
+          glowMatrices[i] = slotGlowMats;
 
+          redInst.setColorAt(i, COL_ON.red);
+          yellowInst.setColorAt(i, COL_OFF.yellow);
+          greenInst.setColorAt(i, COL_OFF.green);
+          glowInst.setMatrixAt(i, slotGlowMats.red);
+          glowInst.setColorAt(i, COL_ON.red);
+        });
+
+        [baseInst, poleInst, armInst, tieInst, collarInst, housingInst, visorInst, redInst, yellowInst, greenInst, glowInst].forEach(inst => {
           inst.instanceMatrix.needsUpdate = true;
+          inst.matrixAutoUpdate = false;
           inst.updateMatrix();
-          grp.add(inst);
+          vehicleTrafficLightsGroup.add(inst);
         });
+        redInst.instanceColor.needsUpdate = true;
+        yellowInst.instanceColor.needsUpdate = true;
+        greenInst.instanceColor.needsUpdate = true;
+        glowInst.instanceColor.needsUpdate = true;
 
-        trafficLightsGroup.add(grp);
-        intersections.forEach(inter => { inter.lastKey = ''; });
-        update(performance.now());
+        lensBatches.push({ dSlots, redInst, yellowInst, greenInst, glowInst, glowMatrices });
+      });
+
+      const lastPhaseKeyByInter = new Map();
+
+      function computeVehicleStates(inter, tSec) {
+        const t = (tSec + inter.phaseOffset) % inter.cycleDur;
+        const p1 = inter.nsGreen;
+        const p2 = p1 + inter.yellowDur;
+        const p3 = p2 + inter.allRedDur;
+        const p4 = p3 + inter.ewGreen;
+        const p5 = p4 + inter.yellowDur;
+        if (t < p1) return { ns: 'green', ew: 'red' };
+        if (t < p2) return { ns: 'yellow', ew: 'red' };
+        if (t < p3) return { ns: 'red', ew: 'red' };
+        if (t < p4) return { ns: 'red', ew: 'green' };
+        if (t < p5) return { ns: 'red', ew: 'yellow' };
+        return { ns: 'red', ew: 'red' };
       }
 
-      // Chargement séquentiel déclenché UNIQUEMENT après l'affichage complet de la scène (évite tout pic mémoire avec les HDRI/textures sur Safari iPhone)
-      let glbLoadStarted = false;
-      function startLoading() {
-        if (glbLoadStarted) return;
-        glbLoadStarted = true;
-        const queue = Object.entries(TRAFFIC_LIGHT_URLS);
-        function next(idx) {
-          if (idx >= queue.length) return;
-          const [key, url] = queue[idx];
-          loadModelOnce(key, url)
-            .then(parts => instantiateModelForSlots(key, parts))
-            .catch(() => {})
-            .finally(() => setTimeout(() => next(idx + 1), 650));
+      function update(nowMs) {
+        const tSec = (nowMs || 0) * 0.001;
+        let anyChanged = false;
+
+        for (let i = 0; i < intersections.length; i++) {
+          const inter = intersections[i];
+          const st = computeVehicleStates(inter, tSec);
+          const key = st.ns + '|' + st.ew;
+          if (lastPhaseKeyByInter.get(inter.id) !== key) {
+            lastPhaseKeyByInter.set(inter.id, key);
+            inter._vehNs = st.ns;
+            inter._vehEw = st.ew;
+            anyChanged = true;
+          }
         }
-        setTimeout(() => next(0), 1000);
+        if (!anyChanged) return;
+
+        for (let b = 0; b < lensBatches.length; b++) {
+          const batch = lensBatches[b];
+          for (let i = 0; i < batch.dSlots.length; i++) {
+            const s = batch.dSlots[i];
+            const active = s.directionGroup === 'NS' ? s._inter._vehNs : s._inter._vehEw;
+            s.state = active;
+            batch.redInst.setColorAt(i, active === 'red' ? COL_ON.red : COL_OFF.red);
+            batch.yellowInst.setColorAt(i, active === 'yellow' ? COL_ON.yellow : COL_OFF.yellow);
+            batch.greenInst.setColorAt(i, active === 'green' ? COL_ON.green : COL_OFF.green);
+            batch.glowInst.setMatrixAt(i, batch.glowMatrices[i][active] || batch.glowMatrices[i].red);
+            batch.glowInst.setColorAt(i, COL_ON[active] || COL_ON.red);
+          }
+          batch.redInst.instanceColor.needsUpdate = true;
+          batch.yellowInst.instanceColor.needsUpdate = true;
+          batch.greenInst.instanceColor.needsUpdate = true;
+          batch.glowInst.instanceMatrix.needsUpdate = true;
+          batch.glowInst.instanceColor.needsUpdate = true;
+        }
       }
 
-      function computeStatesAt(inter, tSec) {
+      update(0);
+
+      return {
+        slots,
+        update,
+        getSlots: () => slots,
+        getSlotsByDistrict: (q) => slots.filter(s => s.districtId === q),
+        getStats() {
+          const byDistrict = { Q1: 0, Q2: 0, Q3: 0 };
+          let mastArmCount = 0;
+          slots.forEach(s => {
+            byDistrict[s.districtId]++;
+            if (s.useMastArm) mastArmCount++;
+          });
+          return { total: slots.length, mastArmCount, byDistrict };
+        }
+      };
+    })();
+    window.VEHICLE_TRAFFIC_LIGHT_MANAGER = VEHICLE_TRAFFIC_LIGHT_MANAGER;
+
+    // 3E-4. GESTIONNAIRE INDÉPENDANT DES SIGNAUX PIÉTONS (PEDESTRIAN_SIGNAL_MANAGER)
+    const PEDESTRIAN_SIGNAL_MANAGER = (() => {
+      const slots = [];
+      const mats = TRAFFIC_SIGNAL_MATERIALS.materials;
+      const intersections = INTERSECTION_SIGNAL_COORDINATOR.intersections;
+
+      INTERSECTION_SIGNAL_COORDINATOR.cornerAnchors.forEach((a, idx) => {
+        slots.push({
+          id: 'PED_' + String(idx + 1).padStart(4, '0'),
+          intersectionId: a.intersection.id,
+          districtId: a.districtId,
+          walkGroup: a.pedWalkGroup,
+          x: a.x,
+          y: a.y + 2.45,
+          z: a.z,
+          rotY: a.pedRotY,
+          buttonY: a.y + 1.12,
+          state: 'dont_walk',
+          _inter: a.intersection
+        });
+      });
+
+      const n = slots.length;
+      const bracketGeo = (() => {
+        const arm = new THREE.BoxGeometry(0.07, 0.06, 0.24);
+        const clamp = new THREE.CylinderGeometry(0.112, 0.112, 0.10, 10);
+        clamp.translate(0, 0, -0.14);
+        return mergeGeometriesSimple([arm, clamp]);
+      })();
+      const pedHousingGeo = (() => {
+        const body = new THREE.BoxGeometry(0.50, 0.32, 0.20);
+        const hoodTop = new THREE.BoxGeometry(0.52, 0.025, 0.12);
+        hoodTop.translate(0, 0.16, 0.14);
+        const hoodLeft = new THREE.BoxGeometry(0.025, 0.32, 0.11);
+        hoodLeft.translate(-0.248, 0, 0.135);
+        const hoodRight = new THREE.BoxGeometry(0.025, 0.32, 0.11);
+        hoodRight.translate(0.248, 0, 0.135);
+        const hoodMid = new THREE.BoxGeometry(0.022, 0.30, 0.10);
+        hoodMid.translate(0, 0, 0.13);
+        return mergeGeometriesSimple([body, hoodTop, hoodLeft, hoodRight, hoodMid]);
+      })();
+      const screenGeo     = new THREE.PlaneGeometry(0.20, 0.23);
+      const btnBodyGeo = (() => {
+        const plate = new THREE.BoxGeometry(0.13, 0.22, 0.04);
+        const cup = new THREE.CylinderGeometry(0.045, 0.052, 0.045, 8);
+        cup.rotateX(Math.PI / 2);
+        cup.translate(0, -0.02, 0.03);
+        return mergeGeometriesSimple([plate, cup]);
+      })();
+      const btnCapGeo     = new THREE.CylinderGeometry(0.025, 0.025, 0.03, 8);
+      btnCapGeo.rotateX(Math.PI / 2);
+
+      const bracketInst    = new THREE.InstancedMesh(bracketGeo, mats.visor, n);
+      const pedHousingInst = new THREE.InstancedMesh(pedHousingGeo, mats.pedHousing, n);
+      const walkScreenInst = new THREE.InstancedMesh(screenGeo, mats.pedScreenWalk, n);
+      const dontScreenInst = new THREE.InstancedMesh(screenGeo, mats.pedScreenDontWalk, n);
+      const btnBodyInst    = new THREE.InstancedMesh(btnBodyGeo, mats.pedButtonBody, n);
+      const btnCapInst     = new THREE.InstancedMesh(btnCapGeo, mats.pedButtonCap, n);
+
+      const COL_WALK_ON  = new THREE.Color(0x22c55e);
+      const COL_DONT_ON  = new THREE.Color(0xff4518);
+      const COL_SCREEN_OFF = new THREE.Color(0x141923);
+
+      const dummy = new THREE.Object3D();
+      const tmpVec = new THREE.Vector3();
+      const yAxis = new THREE.Vector3(0, 1, 0);
+
+      slots.forEach((s, i) => {
+        // Support spécifique reliant le poteau au boîtier piéton (+Z local vers le passage piéton)
+        tmpVec.set(0, 0, 0.14).applyAxisAngle(yAxis, s.rotY);
+        dummy.position.set(s.x + tmpVec.x, s.y, s.z + tmpVec.z);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bracketInst.setMatrixAt(i, dummy.matrix);
+
+        // Boîtier piéton indépendant
+        tmpVec.set(0, 0, 0.28).applyAxisAngle(yAxis, s.rotY);
+        const bx = s.x + tmpVec.x;
+        const bz = s.z + tmpVec.z;
+        dummy.position.set(bx, s.y, bz);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.updateMatrix();
+        pedHousingInst.setMatrixAt(i, dummy.matrix);
+
+        // Écran dédié WALK (gauche)
+        tmpVec.set(-0.115, 0, 0.105).applyAxisAngle(yAxis, s.rotY);
+        dummy.position.set(bx + tmpVec.x, s.y, bz + tmpVec.z);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.updateMatrix();
+        walkScreenInst.setMatrixAt(i, dummy.matrix);
+
+        // Écran dédié DON'T WALK (droite)
+        tmpVec.set(0.115, 0, 0.105).applyAxisAngle(yAxis, s.rotY);
+        dummy.position.set(bx + tmpVec.x, s.y, bz + tmpVec.z);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.updateMatrix();
+        dontScreenInst.setMatrixAt(i, dummy.matrix);
+
+        // Bouton d'appel piéton à hauteur d'homme (1.12 m au-dessus du trottoir)
+        tmpVec.set(0, 0, 0.13).applyAxisAngle(yAxis, s.rotY);
+        dummy.position.set(s.x + tmpVec.x, s.buttonY, s.z + tmpVec.z);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.updateMatrix();
+        btnBodyInst.setMatrixAt(i, dummy.matrix);
+
+        tmpVec.set(0, 0, 0.175).applyAxisAngle(yAxis, s.rotY);
+        dummy.position.set(s.x + tmpVec.x, s.buttonY, s.z + tmpVec.z);
+        dummy.rotation.set(0, s.rotY, 0);
+        dummy.updateMatrix();
+        btnCapInst.setMatrixAt(i, dummy.matrix);
+
+        walkScreenInst.setColorAt(i, COL_SCREEN_OFF);
+        dontScreenInst.setColorAt(i, COL_DONT_ON);
+      });
+
+      [bracketInst, pedHousingInst, walkScreenInst, dontScreenInst, btnBodyInst, btnCapInst].forEach(inst => {
+        inst.instanceMatrix.needsUpdate = true;
+        inst.matrixAutoUpdate = false;
+        inst.updateMatrix();
+        pedestrianSignalsGroup.add(inst);
+      });
+      walkScreenInst.instanceColor.needsUpdate = true;
+      dontScreenInst.instanceColor.needsUpdate = true;
+
+      const lastPedKeyByInter = new Map();
+      const CLEARANCE_LEAD_SEC = 4.0;
+
+      function computePedStates(inter, tSec) {
         const t = (tSec + inter.phaseOffset) % inter.cycleDur;
         const p1 = inter.nsGreen;
         const p2 = p1 + inter.yellowDur;
@@ -4984,113 +5681,72 @@ float wetFbm(vec2 p) {
         const p5 = p4 + inter.yellowDur;
         const blinkOn = Math.floor(tSec * 2.0) % 2 === 0;
 
-        let ns = 'red', ew = 'red';
-        let pedNs = 'dont_walk', pedEw = 'dont_walk', countdownSec = 0;
-
+        let nsWalk = 'dont_walk';
+        let ewWalk = 'dont_walk';
         if (t < p1) {
-          ns = 'green';
-          const rem = p1 - t;
-          if (rem > inter.pedClearanceLead) pedNs = 'walk';
-          else { pedNs = 'clearance'; countdownSec = Math.ceil(rem + inter.yellowDur); }
+          nsWalk = (p1 - t) > CLEARANCE_LEAD_SEC ? 'walk' : 'clearance';
         } else if (t < p2) {
-          ns = 'yellow';
-          pedNs = 'clearance';
-          countdownSec = Math.ceil(p2 - t);
-        } else if (t < p3) {
-          // Tout-rouge de sécurité
-        } else if (t < p4) {
-          ew = 'green';
-          const rem = p4 - t;
-          if (rem > inter.pedClearanceLead) pedEw = 'walk';
-          else { pedEw = 'clearance'; countdownSec = Math.ceil(rem + inter.yellowDur); }
-        } else if (t < p5) {
-          ew = 'yellow';
-          pedEw = 'clearance';
-          countdownSec = Math.ceil(p5 - t);
+          nsWalk = 'clearance';
+        } else if (t >= p3 && t < p4) {
+          ewWalk = (p4 - t) > CLEARANCE_LEAD_SEC ? 'walk' : 'clearance';
+        } else if (t >= p4 && t < p5) {
+          ewWalk = 'clearance';
         }
-
-        return { ns, ew, pedNs, pedEw, countdownSec, blinkOn };
+        return { nsWalk, ewWalk, blinkOn };
       }
-
-      const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
-      const dirtyInsts = new Set();
 
       function update(nowMs) {
         const tSec = (nowMs || 0) * 0.001;
-        dirtyInsts.clear();
+        let anyChanged = false;
 
         for (let i = 0; i < intersections.length; i++) {
           const inter = intersections[i];
-          const st = computeStatesAt(inter, tSec);
-          const key = `${st.ns}|${st.ew}|${st.pedNs}|${st.pedEw}|${st.blinkOn ? 1 : 0}`;
-          if (key === inter.lastKey) continue;
-
-          inter.lastKey = key;
-          inter.nsState = st.ns;
-          inter.ewState = st.ew;
-          inter.pedNsWalk = st.pedNs;
-          inter.pedEwWalk = st.pedEw;
-          inter.pedCountdownSec = st.countdownSec;
-
-          for (let k = 0; k < inter.slots.length; k++) {
-            const slot = inter.slots[k];
-            const list = slotBindings[slot.slotIndex];
-            if (!list) continue;
-
-            const vehState = (slot.directionGroup === 'NS') ? st.ns : st.ew;
-            const pedState = (slot.pedWalkGroup === 'NS') ? st.pedNs : st.pedEw;
-            const showWalk = pedState === 'walk';
-            const showDontWalk = (pedState === 'dont_walk') || (pedState === 'clearance' && st.blinkOn);
-
-            for (let m = 0; m < list.length; m++) {
-              const entry = list[m];
-              let active = true;
-              if (entry.role === 'red') active = (vehState === 'red');
-              else if (entry.role === 'yellow') active = (vehState === 'yellow');
-              else if (entry.role === 'green') active = (vehState === 'green');
-              else if (entry.role === 'walk') active = showWalk;
-              else if (entry.role === 'dontWalk') active = showDontWalk;
-              entry.inst.setMatrixAt(entry.localIdx, active ? entry.baseMatrix : ZERO_MATRIX);
-              dirtyInsts.add(entry.inst);
-            }
+          const st = computePedStates(inter, tSec);
+          const key = `${st.nsWalk}|${st.ewWalk}|${st.blinkOn ? 1 : 0}`;
+          if (lastPedKeyByInter.get(inter.id) !== key) {
+            lastPedKeyByInter.set(inter.id, key);
+            inter._pedNs = st.nsWalk;
+            inter._pedEw = st.ewWalk;
+            inter._pedBlink = st.blinkOn;
+            anyChanged = true;
           }
         }
+        if (!anyChanged) return;
 
-        if (dirtyInsts.size > 0) {
-          dirtyInsts.forEach(inst => { inst.instanceMatrix.needsUpdate = true; });
+        for (let i = 0; i < slots.length; i++) {
+          const s = slots[i];
+          const active = s.walkGroup === 'NS' ? s._inter._pedNs : s._inter._pedEw;
+          s.state = active;
+          const showWalk = active === 'walk';
+          const showDont = (active === 'dont_walk') || (active === 'clearance' && s._inter._pedBlink);
+          walkScreenInst.setColorAt(i, showWalk ? COL_WALK_ON : COL_SCREEN_OFF);
+          dontScreenInst.setColorAt(i, showDont ? COL_DONT_ON : COL_SCREEN_OFF);
         }
+        walkScreenInst.instanceColor.needsUpdate = true;
+        dontScreenInst.instanceColor.needsUpdate = true;
       }
 
+      update(0);
+
       return {
-        urls: TRAFFIC_LIGHT_URLS,
-        startLoading,
-        slots: TRAFFIC_LIGHT_SLOTS,
-        intersections,
+        slots,
         update,
-        getSlots: () => TRAFFIC_LIGHT_SLOTS,
-        getSlotsByDistrict: (q) => TRAFFIC_LIGHT_SLOTS.filter(s => s.districtId === q),
-        getStats() {
-          const byDistrict = { Q1: {}, Q2: {}, Q3: {} };
-          const byModel = { american: 0, mastModern: 0, signal00: 0, oldVertical: 0 };
-          TRAFFIC_LIGHT_SLOTS.forEach(s => {
-            byDistrict[s.districtId][s.modelKey] = (byDistrict[s.districtId][s.modelKey] || 0) + 1;
-            byModel[s.modelKey] = (byModel[s.modelKey] || 0) + 1;
-          });
-          return {
-            intersectionsCount: intersections.length,
-            totalSignals: TRAFFIC_LIGHT_SLOTS.length,
-            byDistrict,
-            byModel
-          };
+        getSlots: () => slots,
+        getSlotsByDistrict: (q) => slots.filter(s => s.districtId === q),
+        requestCrossing(intersectionId, walkGroup) {
+          const inter = intersections.find(it => it.id === intersectionId);
+          if (!inter || (walkGroup !== 'NS' && walkGroup !== 'EW')) return false;
+          inter.pedCallPending[walkGroup] = true;
+          return true;
         },
-        replaceModel(modelKey, newUrl) {
-          TRAFFIC_LIGHT_URLS[modelKey] = newUrl;
-          glbCache.delete(modelKey);
-          return loadModelOnce(modelKey, newUrl).then(tpl => instantiateModelForSlots(modelKey, tpl));
+        getStats() {
+          const byDistrict = { Q1: 0, Q2: 0, Q3: 0 };
+          slots.forEach(s => { byDistrict[s.districtId]++; });
+          return { total: slots.length, byDistrict };
         }
       };
     })();
-    window.TRAFFIC_LIGHT_MANAGER = TRAFFIC_LIGHT_MANAGER;
+    window.PEDESTRIAN_SIGNAL_MANAGER = PEDESTRIAN_SIGNAL_MANAGER;
 
 
 
@@ -5440,7 +6096,10 @@ float wetFbm(vec2 p) {
         uTexB: { value: null },
         uMix: { value: 0.0 },
         uHasTex: { value: 0.0 },
-        uFallbackColor: { value: new THREE.Color(0x87ceeb) }
+        uFallbackColor: { value: new THREE.Color(0x87ceeb) },
+        uRainOvercast: { value: 0.0 },
+        uStormTex: { value: null },
+        uHasStormTex: { value: 0.0 }
       };
       const skyBoxMesh = new THREE.Mesh(
         new THREE.SphereGeometry(200, 48, 32),
@@ -5463,15 +6122,27 @@ float wetFbm(vec2 p) {
             uniform float uMix;
             uniform float uHasTex;
             uniform vec3 uFallbackColor;
+            uniform float uRainOvercast;
+            uniform sampler2D uStormTex;
+            uniform float uHasStormTex;
             varying vec2 vSkyUv;
             void main() {
-              if (uHasTex < 0.5) {
-                gl_FragColor = vec4(uFallbackColor, 1.0);
-                return;
+              vec3 skyCol = uFallbackColor;
+              if (uHasTex >= 0.5) {
+                vec3 cA = texture2D(uTexA, vSkyUv).rgb;
+                vec3 cB = texture2D(uTexB, vSkyUv).rgb;
+                skyCol = mix(cA, cB, uMix);
               }
-              vec3 cA = texture2D(uTexA, vSkyUv).rgb;
-              vec3 cB = texture2D(uTexB, vSkyUv).rgb;
-              gl_FragColor = vec4(mix(cA, cB, uMix), 1.0);
+              vec3 stormCol;
+              if (uHasStormTex >= 0.5) {
+                vec3 sTex = texture2D(uStormTex, vSkyUv).rgb;
+                // Renforce légèrement le contraste des nuages orageux pour un ciel nuageux bien lisible
+                stormCol = clamp((sTex - 0.5) * 1.18 + 0.44, 0.0, 1.0);
+              } else {
+                float skyLuma = dot(skyCol, vec3(0.299, 0.587, 0.114));
+                stormCol = vec3(skyLuma * 0.54 + 0.08, skyLuma * 0.56 + 0.09, skyLuma * 0.60 + 0.11);
+              }
+              gl_FragColor = vec4(mix(skyCol, stormCol, uRainOvercast), 1.0);
             }
           `
         })
@@ -5615,26 +6286,82 @@ float wetFbm(vec2 p) {
       }
 
       async function preloadDayAndSunset(onProgress) {
-        const keys = ['day', 'sunsetA', 'sunsetB'];
         const pmrem = new THREE.PMREMGenerator(renderer);
         if (typeof pmrem.compileEquirectangularShader === 'function') {
           pmrem.compileEquirectangularShader();
         }
 
         try {
-          for (let i = 0; i < keys.length; i++) {
-            const k = keys[i];
-            await loadSingleEXR(k, HDRI_REGISTRY[k].url, pmrem);
-            if (onProgress) onProgress(i + 1, keys.length);
-          }
+          await loadSingleEXR('day', HDRI_REGISTRY.day.url, pmrem);
+          if (onProgress) onProgress(1, 1);
         } catch (e) {
           console.warn('PMREM init warning:', e);
         } finally {
           if (typeof pmrem.dispose === 'function') pmrem.dispose();
         }
 
+        ensureStormEnvironment();
         applyEnvironment('day');
-        updateSkyBlend('day', 'sunsetA', 0);
+        updateSkyBlend('day', 'day', 0);
+      }
+
+      let sunsetPreloadStarted = false;
+      async function preloadSunsetsProgressive() {
+        if (sunsetPreloadStarted) return;
+        sunsetPreloadStarted = true;
+        const sunsetKeys = ['sunsetA', 'sunsetB'];
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        if (typeof pmrem.compileEquirectangularShader === 'function') {
+          pmrem.compileEquirectangularShader();
+        }
+        try {
+          for (let i = 0; i < sunsetKeys.length; i++) {
+            const k = sunsetKeys[i];
+            if (!envTargets[k]) {
+              await loadSingleEXR(k, HDRI_REGISTRY[k].url, pmrem);
+              await new Promise(r => setTimeout(r, 400));
+            }
+          }
+        } catch (e) {
+          console.warn('PMREM sunset progressive warning:', e);
+        } finally {
+          if (typeof pmrem.dispose === 'function') pmrem.dispose();
+        }
+      }
+
+      let stormInitPromise = null;
+      function ensureStormEnvironment() {
+        if (stormInitPromise) return stormInitPromise;
+        stormInitPromise = new Promise(resolve => {
+          const url = HDRI_REGISTRY.storm && HDRI_REGISTRY.storm.url;
+          if (!url) { resolve(null); return; }
+          const loader = new THREE.TextureLoader();
+          loader.load(url, tex => {
+            tex.mapping = THREE.EquirectangularReflectionMapping || 303;
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.ClampToEdgeWrapping;
+            tex.generateMipmaps = false;
+            tex.minFilter = THREE.LinearFilter;
+            tex.magFilter = THREE.LinearFilter;
+            tex.encoding = THREE.sRGBEncoding;
+            tex.needsUpdate = true;
+
+            skyTextures.storm = tex;
+            skyUniforms.uStormTex.value = tex;
+            skyUniforms.uHasStormTex.value = 1.0;
+
+            try {
+              const pmrem = new THREE.PMREMGenerator(renderer);
+              const rt = pmrem.fromEquirectangular(tex);
+              envTargets.storm = rt;
+              pmrem.dispose();
+            } catch (e) {
+              console.warn('Storm PMREM warning:', e);
+            }
+            resolve(tex);
+          }, undefined, () => resolve(null));
+        });
+        return stormInitPromise;
       }
 
       function applyEnvironment(key) {
@@ -5664,8 +6391,15 @@ float wetFbm(vec2 p) {
         skyBoxMesh.position.copy(cam.position);
       }
 
+      function setRainOvercast(val) {
+        skyUniforms.uRainOvercast.value = val;
+      }
+
       return {
         preloadDayAndSunset,
+        setRainOvercast,
+        ensureStormEnvironment,
+        preloadSunsetsProgressive,
         applyEnvironment,
         updateSkyBlend,
         syncToCamera,
@@ -5710,10 +6444,20 @@ float wetFbm(vec2 p) {
         } else {
           tmpSky.copy(goldenSky).lerp(sunsetSky, (smooth - 0.6) / 0.4);
         }
+        const rawOvercast = (window.RAIN_WEATHER_SYSTEM && window.RAIN_WEATHER_SYSTEM.getOvercast) ? window.RAIN_WEATHER_SYSTEM.getOvercast() : 0.0;
+        const rainOvercast = rawOvercast * rawOvercast * (3.0 - 2.0 * rawOvercast);
+        if (typeof ENVIRONMENT_MANAGER !== 'undefined' && ENVIRONMENT_MANAGER.setRainOvercast) ENVIRONMENT_MANAGER.setRainOvercast(rainOvercast);
+        if (rainOvercast > 0.001) {
+          tmpSky.lerp(new THREE.Color(0x64748b), rainOvercast * 0.74);
+        }
         if (scene.background && scene.background.isColor) {
           scene.background.copy(tmpSky);
         }
-        if (scene.fog) scene.fog.color.copy(tmpSky);
+        if (scene.fog) {
+          scene.fog.color.copy(tmpSky);
+          scene.fog.near = 3200 - rainOvercast * 2900;
+          scene.fog.far  = 6000 - rainOvercast * 4200;
+        }
 
         // Soleil : haut au-dessus de la ville le jour, puis descente naturelle vers l'horizon (+X) au coucher du soleil
         const sunX = -150 + smooth * 1250;
@@ -5724,7 +6468,7 @@ float wetFbm(vec2 p) {
         tmpDirCol.copy(dayDirCol).lerp(sunsetDirCol, smooth);
         dirLight.color.copy(tmpDirCol);
         // Intensité équilibrée pour ne pas surexposer le goudron et préserver les reflets humides
-        dirLight.intensity = 0.56 + smooth * 0.02;
+        dirLight.intensity = (0.56 + smooth * 0.02) * (1.0 - rainOvercast * 0.52);
 
         // Fondu progressif de l'éclairage HDRI sur le sol (passe par 0 à mi-transition pour éviter tout saut)
         const envFade = Math.pow(Math.abs(smooth - 0.5) * 2.0, 1.25);
@@ -5803,12 +6547,329 @@ float wetFbm(vec2 p) {
     })();
     window.TIME_OF_DAY = TIME_OF_DAY;
 
+    // =========================================================================
+    // 5B. SYSTÈME DE PLUIE RÉALISTE OPTIMISÉ IPHONE (PARTICULES GPU + ÉCLABOUSSURES + SÉCHAGE)
+    // =========================================================================
+    const RAIN_WEATHER_SYSTEM = (() => {
+      function buildShelterMaskTexture() {
+        const size = 256;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const ctx = c.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, size, size);
+        ctx.fillStyle = '#000000';
+        const list = (typeof BUS_SHELTER_SLOTS !== 'undefined') ? BUS_SHELTER_SLOTS : [];
+        list.forEach(s => {
+          const px = ((s.x + 600) / 1200) * size;
+          const pz = ((s.z + 600) / 1200) * size;
+          const pw = Math.max(2, ((s.dimensions ? s.dimensions.length : 3.6) / 1200) * size);
+          const pd = Math.max(2, ((s.dimensions ? s.dimensions.depth : 1.4) / 1200) * size);
+          ctx.save();
+          ctx.translate(px, pz);
+          ctx.rotate(-s.rotY);
+          ctx.fillRect(-pw * 0.5, -pd * 0.5, pw, pd);
+          ctx.restore();
+        });
+        const tex = new THREE.CanvasTexture(c);
+        tex.minFilter = THREE.LinearFilter;
+        tex.magFilter = THREE.LinearFilter;
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      RAIN_SHARED_UNIFORMS.uShelterMask.value = buildShelterMaskTexture();
+
+      // Colliders urbains simplifiés pour impacts sur objets solides + architecture extensible pour personnages
+      const staticColliders = [];
+      const dynamicColliders = [];
+      if (typeof BUS_SHELTER_SLOTS !== 'undefined') {
+        BUS_SHELTER_SLOTS.forEach(s => {
+          staticColliders.push({
+            x: s.x, z: s.z,
+            radius: Math.max(1.2, (s.dimensions ? s.dimensions.length : 3.4) * 0.48),
+            topY: (s.y || 0.2) + (s.dimensions ? s.dimensions.height : 2.45) + 0.06,
+            isShelter: true
+          });
+        });
+      }
+      if (typeof STREETLIGHT_SLOTS !== 'undefined') {
+        STREETLIGHT_SLOTS.forEach(s => {
+          staticColliders.push({ x: s.x, z: s.z, radius: 0.45, topY: (s.y || 0.2) + (s.height || 5.4), isShelter: false });
+        });
+      }
+      if (window.VEHICLE_TRAFFIC_LIGHT_MANAGER && window.VEHICLE_TRAFFIC_LIGHT_MANAGER.slots) {
+        window.VEHICLE_TRAFFIC_LIGHT_MANAGER.slots.forEach(s => {
+          staticColliders.push({ x: s.x, z: s.z, radius: 0.55, topY: (s.y || 0.2) + (s.poleHeight || 5.0), isShelter: false });
+        });
+      }
+
+      // Rideau de pluie GPU avec vent dynamique, rafales et variations individuelles par goutte
+      const dropCount = isMobileDevice ? 720 : 1050;
+      const boxW = 76.0, boxH = 40.0, boxD = 76.0;
+      const baseQuad = new THREE.PlaneGeometry(0.030, 1.25);
+      const rainGeo = new THREE.InstancedBufferGeometry();
+      rainGeo.index = baseQuad.index;
+      rainGeo.attributes.position = baseQuad.attributes.position;
+      rainGeo.attributes.uv = baseQuad.attributes.uv;
+
+      const offsets = new Float32Array(dropCount * 3);
+      const speeds = new Float32Array(dropCount);
+      const seeds = new Float32Array(dropCount);
+      const lenScales = new Float32Array(dropCount);
+      const alphaScales = new Float32Array(dropCount);
+
+      for (let i = 0; i < dropCount; i++) {
+        offsets[i * 3 + 0] = (Math.random() - 0.5) * boxW;
+        offsets[i * 3 + 1] = Math.random() * boxH;
+        offsets[i * 3 + 2] = (Math.random() - 0.5) * boxD;
+        speeds[i] = 22.0 + Math.random() * 14.0;
+        seeds[i] = Math.random() * 6.283;
+        lenScales[i] = 0.70 + Math.random() * 0.75;
+        alphaScales[i] = 0.55 + Math.random() * 0.65;
+      }
+      rainGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
+      rainGeo.setAttribute('aSpeed', new THREE.InstancedBufferAttribute(speeds, 1));
+      rainGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
+      rainGeo.setAttribute('aLenScale', new THREE.InstancedBufferAttribute(lenScales, 1));
+      rainGeo.setAttribute('aAlphaScale', new THREE.InstancedBufferAttribute(alphaScales, 1));
+      rainGeo.instanceCount = dropCount;
+
+      const rainUniforms = {
+        uCamPos: { value: new THREE.Vector3() },
+        uTime:   RAIN_SHARED_UNIFORMS.uRainTime,
+        uAlpha:  RAIN_SHARED_UNIFORMS.uRainIntensity,
+        uBox:    { value: new THREE.Vector3(boxW, boxH, boxD) },
+        uWind:   { value: new THREE.Vector2(2.4, 0.8) }
+      };
+
+      const rainMat = new THREE.ShaderMaterial({
+        uniforms: rainUniforms,
+        transparent: true,
+        depthWrite: false,
+        side: THREE.DoubleSide,
+        vertexShader: `
+          attribute vec3 aOffset;
+          attribute float aSpeed;
+          attribute float aSeed;
+          attribute float aLenScale;
+          attribute float aAlphaScale;
+          uniform vec3 uCamPos;
+          uniform float uTime;
+          uniform vec3 uBox;
+          uniform vec2 uWind;
+          varying vec2 vRainUv;
+          varying float vFade;
+          varying float vAlphaScale;
+          void main() {
+            vRainUv = uv;
+            vAlphaScale = aAlphaScale;
+            vec3 halfBox = uBox * 0.5;
+            float indDrift = sin(aSeed + uTime * 0.7) * 0.45;
+            vec3 p = aOffset;
+            p.y -= uTime * aSpeed;
+            p.x += uTime * (uWind.x + indDrift);
+            p.z += uTime * (uWind.y + cos(aSeed) * 0.35);
+
+            vec3 rel = mod(p - uCamPos + halfBox, uBox) - halfBox;
+            vec3 worldBase = uCamPos + rel;
+            worldBase.y = max(0.35, uCamPos.y - 10.0 + mod(p.y, uBox.y));
+
+            vec3 toCam = normalize(vec3(uCamPos.x - worldBase.x, 0.0, uCamPos.z - worldBase.z) + vec3(0.0001));
+            vec3 right = cross(vec3(0.0, 1.0, 0.0), toCam);
+            vec3 dropDir = normalize(vec3(-(uWind.x + indDrift) * 0.055, 1.0, -uWind.y * 0.055));
+            vec3 finalPos = worldBase + right * position.x + dropDir * (position.y * aLenScale);
+            float dist = length(rel.xz);
+            vFade = smoothstep(halfBox.x, 7.0, dist);
+            gl_Position = projectionMatrix * viewMatrix * vec4(finalPos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uAlpha;
+          varying vec2 vRainUv;
+          varying float vFade;
+          varying float vAlphaScale;
+          void main() {
+            if (uAlpha < 0.02) discard;
+            float core = 1.0 - abs(vRainUv.x - 0.5) * 2.0;
+            float streak = sin(vRainUv.y * 3.14159);
+            float a = core * streak * uAlpha * vFade * vAlphaScale * 0.32;
+            if (a < 0.01) discard;
+            gl_FragColor = vec4(0.80, 0.87, 0.96, a);
+          }
+        `
+      });
+
+      const rainMesh = new THREE.Mesh(rainGeo, rainMat);
+      rainMesh.frustumCulled = false;
+      rainMesh.visible = false;
+      rainMesh.renderOrder = 900;
+      scene.add(rainMesh);
+
+      // Impacts variés au sol et sur les objets urbains (sans alignement)
+      const splashCount = isMobileDevice ? 115 : 165;
+      const splashTex = (() => {
+        const c = document.createElement('canvas');
+        c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, 64, 64);
+        ctx.strokeStyle = 'rgba(215, 232, 252, 0.88)';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        ctx.arc(32, 32, 22, 0, Math.PI * 2);
+        ctx.stroke();
+        return new THREE.CanvasTexture(c);
+      })();
+
+      const splashGeo = new THREE.PlaneGeometry(0.42, 0.42);
+      splashGeo.rotateX(-Math.PI / 2);
+      const splashMat = new THREE.MeshBasicMaterial({
+        map: splashTex,
+        transparent: true,
+        opacity: 0.42,
+        depthWrite: false,
+        color: 0xdbeafe
+      });
+      const splashInst = new THREE.InstancedMesh(splashGeo, splashMat, splashCount);
+      splashInst.frustumCulled = false;
+      splashInst.visible = false;
+      const splashSeeds = [];
+      for (let i = 0; i < splashCount; i++) {
+        splashSeeds.push({
+          ox: (Math.random() - 0.5) * 46,
+          oz: (Math.random() - 0.5) * 46,
+          phase: Math.random(),
+          freq: 1.8 + Math.random() * 1.4,
+          sizeMul: 0.65 + Math.random() * 0.85
+        });
+      }
+      scene.add(splashInst);
+
+      const urbanMats = [];
+      if (window.TRAFFIC_SIGNAL_MATERIALS && window.TRAFFIC_SIGNAL_MATERIALS.materials) {
+        ['pole_Q1', 'pole_Q2', 'pole_Q3', 'housing_Q1', 'housing_Q2', 'housing_Q3', 'pedHousing'].forEach(k => {
+          const m = window.TRAFFIC_SIGNAL_MATERIALS.materials[k];
+          if (m) urbanMats.push({ mat: m, baseRough: m.roughness });
+        });
+      }
+
+      // Mode manuel uniquement pendant la phase de test (auto désactivé)
+      let mode = 'dry'; // 'dry' | 'rain'
+      let isRaining = false;
+      let rainIntensity = 0.0;
+      let rainWetness = 0.0;
+      let overcast = 0.0;
+      let lastMs = null;
+
+      const dummySplash = new THREE.Object3D();
+
+      function resolveImpactY(wx, wz) {
+        for (let i = 0; i < dynamicColliders.length; i++) {
+          const dc = dynamicColliders[i];
+          if (Math.hypot(dc.x - wx, dc.z - wz) <= dc.radius) return dc.topY;
+        }
+        for (let i = 0; i < staticColliders.length; i++) {
+          const sc = staticColliders[i];
+          if (Math.hypot(sc.x - wx, sc.z - wz) <= sc.radius) return sc.topY;
+        }
+        return 0.03;
+      }
+
+      function update(nowMs) {
+        if (lastMs === null) lastMs = nowMs;
+        const dt = Math.min(0.1, Math.max(0.0, (nowMs - lastMs) * 0.001));
+        lastMs = nowMs;
+        const t = (RAIN_SHARED_UNIFORMS.uRainTime.value += dt);
+
+        isRaining = (mode === 'rain');
+
+        // 1. Fondu linéaire doux du ciel orageux (sans à-coup)
+        const overcastRate = isRaining ? 0.24 : 0.20;
+        if (isRaining) overcast = Math.min(1.0, overcast + dt * overcastRate);
+        else overcast = Math.max(0.0, overcast - dt * overcastRate);
+
+        // 2. La pluie démarre progressivement en fondu dès que l'orage s'installe (0.55 -> 0.95) et s'arrête en fondu avant le retour au beau temps
+        const overcastGate = Math.max(0.0, Math.min(1.0, (overcast - 0.55) / 0.40));
+        const smoothGate = overcastGate * overcastGate * (3.0 - 2.0 * overcastGate);
+        const targetRain = isRaining ? smoothGate : 0.0;
+        rainIntensity += (targetRain - rainIntensity) * Math.min(1, dt * (isRaining ? 1.4 : 1.1));
+        if (rainIntensity < 0.005 && !isRaining) rainIntensity = 0.0;
+
+        // 3. Mouillage global progressif pendant la pluie, séchage progressif à l'arrêt
+        if (rainIntensity > 0.15) {
+          rainWetness = Math.min(1.0, rainWetness + dt * 0.065 * rainIntensity);
+        } else {
+          rainWetness = Math.max(0.0, rainWetness - dt * 0.045);
+        }
+
+        // Vent évolutif avec légères rafales naturelles
+        rainUniforms.uWind.value.set(
+          2.2 + Math.sin(t * 0.35) * 1.1 + Math.sin(t * 0.85) * 0.55,
+          0.6 + Math.cos(t * 0.28) * 0.75
+        );
+
+        RAIN_SHARED_UNIFORMS.uRainIntensity.value = rainIntensity;
+        RAIN_SHARED_UNIFORMS.uRainWetness.value = rainWetness;
+
+        for (let i = 0; i < urbanMats.length; i++) {
+          urbanMats[i].mat.roughness = urbanMats[i].baseRough * (1.0 - rainWetness * 0.48);
+        }
+
+        const activeRain = rainIntensity > 0.03;
+        rainMesh.visible = activeRain;
+        splashInst.visible = activeRain;
+
+        if (activeRain && typeof camera !== 'undefined') {
+          rainUniforms.uCamPos.value.copy(camera.position);
+          splashMat.opacity = 0.42 * rainIntensity;
+          for (let i = 0; i < splashCount; i++) {
+            const sp = splashSeeds[i];
+            const cycle = Math.floor(t * sp.freq + sp.phase);
+            const age = (t * sp.freq + sp.phase) % 1.0;
+            const jitterX = Math.sin(cycle * 12.9898 + i) * 3.5;
+            const jitterZ = Math.cos(cycle * 78.233 + i) * 3.5;
+            const sx = camera.position.x + sp.ox + jitterX;
+            const sz = camera.position.z + sp.oz + jitterZ;
+            const impactY = resolveImpactY(sx, sz);
+            const sc = (0.28 + age * 1.05) * sp.sizeMul;
+            dummySplash.position.set(sx, impactY, sz);
+            dummySplash.scale.set(sc, 1, sc);
+            dummySplash.updateMatrix();
+            splashInst.setMatrixAt(i, dummySplash.matrix);
+          }
+          splashInst.instanceMatrix.needsUpdate = true;
+        }
+      }
+
+      const btnWeather = document.getElementById('btn-weather-mode');
+      if (btnWeather) {
+        btnWeather.addEventListener('click', () => {
+          mode = (mode === 'dry') ? 'rain' : 'dry';
+          btnWeather.textContent = (mode === 'rain') ? 'Météo: Pluie' : 'Météo: Sec';
+          btnWeather.className = (mode === 'rain')
+            ? 'px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white whitespace-nowrap transition'
+            : 'px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-sky-200 whitespace-nowrap transition';
+        });
+      }
+
+      return {
+        update,
+        setMode(m) { if (m === 'rain' || m === 'dry') mode = m; },
+        registerDynamicCollider(obj) { if (obj) dynamicColliders.push(obj); },
+        getOvercast: () => overcast,
+        getState: () => ({ mode, isRaining, rainIntensity: Number(rainIntensity.toFixed(2)), rainWetness: Number(rainWetness.toFixed(2)), overcast: Number(overcast.toFixed(2)) })
+      };
+    })();
+    window.RAIN_WEATHER_SYSTEM = RAIN_WEATHER_SYSTEM;
+
     let animationStarted = false;
     function animate(nowMs) {
       requestAnimationFrame(animate);
       const tNow = nowMs || performance.now();
+      RAIN_WEATHER_SYSTEM.update(tNow);
       TIME_OF_DAY.update(tNow);
-      TRAFFIC_LIGHT_MANAGER.update(tNow);
+      VEHICLE_TRAFFIC_LIGHT_MANAGER.update(tNow);
+      PEDESTRIAN_SIGNAL_MANAGER.update(tNow);
       ENVIRONMENT_MANAGER.syncToCamera(camera);
       renderer.render(scene, camera);
     }
@@ -5847,14 +6908,20 @@ float wetFbm(vec2 p) {
             animationStarted = true;
             requestAnimationFrame(animate);
           }
-          if (window.TRAFFIC_LIGHT_MANAGER && typeof window.TRAFFIC_LIGHT_MANAGER.startLoading === 'function') {
-            window.TRAFFIC_LIGHT_MANAGER.startLoading();
-          }
+          setTimeout(() => {
+            if (typeof ENVIRONMENT_MANAGER.preloadSunsetsProgressive === 'function') {
+              ENVIRONMENT_MANAGER.preloadSunsetsProgressive();
+            }
+          }, 900);
+
         };
         try {
           TIME_OF_DAY.setPhase(0);
           TIME_OF_DAY.setAuto();
           ENVIRONMENT_MANAGER.syncToCamera(camera);
+          if (typeof renderer.compile === 'function') {
+            renderer.compile(scene, camera);
+          }
           renderer.render(scene, camera);
           requestAnimationFrame(() => {
             try { renderer.render(scene, camera); } catch (e) {}
