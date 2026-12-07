@@ -4958,8 +4958,11 @@ float wetFbm(vec2 p) {
         update(performance.now());
       }
 
-      // Chargement séquentiel différé après le premier rendu (évite le pic mémoire / crash Safari iPhone)
-      (function scheduleSequentialGLBLoad() {
+      // Chargement séquentiel déclenché UNIQUEMENT après l'affichage complet de la scène (évite tout pic mémoire avec les HDRI/textures sur Safari iPhone)
+      let glbLoadStarted = false;
+      function startLoading() {
+        if (glbLoadStarted) return;
+        glbLoadStarted = true;
         const queue = Object.entries(TRAFFIC_LIGHT_URLS);
         function next(idx) {
           if (idx >= queue.length) return;
@@ -4967,10 +4970,10 @@ float wetFbm(vec2 p) {
           loadModelOnce(key, url)
             .then(parts => instantiateModelForSlots(key, parts))
             .catch(() => {})
-            .finally(() => setTimeout(() => next(idx + 1), 200));
+            .finally(() => setTimeout(() => next(idx + 1), 650));
         }
-        setTimeout(() => next(0), 600);
-      })();
+        setTimeout(() => next(0), 1000);
+      }
 
       function computeStatesAt(inter, tSec) {
         const t = (tSec + inter.phaseOffset) % inter.cycleDur;
@@ -5009,8 +5012,12 @@ float wetFbm(vec2 p) {
         return { ns, ew, pedNs, pedEw, countdownSec, blinkOn };
       }
 
+      const ZERO_MATRIX = new THREE.Matrix4().makeScale(0, 0, 0);
+      const dirtyInsts = new Set();
+
       function update(nowMs) {
         const tSec = (nowMs || 0) * 0.001;
+        dirtyInsts.clear();
 
         for (let i = 0; i < intersections.length; i++) {
           const inter = intersections[i];
@@ -5025,7 +5032,6 @@ float wetFbm(vec2 p) {
           inter.pedEwWalk = st.pedEw;
           inter.pedCountdownSec = st.countdownSec;
 
-          const zeroMat = new THREE.Matrix4().makeScale(0, 0, 0);
           for (let k = 0; k < inter.slots.length; k++) {
             const slot = inter.slots[k];
             const list = slotBindings[slot.slotIndex];
@@ -5044,15 +5050,20 @@ float wetFbm(vec2 p) {
               else if (entry.role === 'green') active = (vehState === 'green');
               else if (entry.role === 'walk') active = showWalk;
               else if (entry.role === 'dontWalk') active = showDontWalk;
-              entry.inst.setMatrixAt(entry.localIdx, active ? entry.baseMatrix : zeroMat);
-              entry.inst.instanceMatrix.needsUpdate = true;
+              entry.inst.setMatrixAt(entry.localIdx, active ? entry.baseMatrix : ZERO_MATRIX);
+              dirtyInsts.add(entry.inst);
             }
           }
+        }
+
+        if (dirtyInsts.size > 0) {
+          dirtyInsts.forEach(inst => { inst.instanceMatrix.needsUpdate = true; });
         }
       }
 
       return {
         urls: TRAFFIC_LIGHT_URLS,
+        startLoading,
         slots: TRAFFIC_LIGHT_SLOTS,
         intersections,
         update,
@@ -5835,6 +5846,9 @@ float wetFbm(vec2 p) {
           if (!animationStarted) {
             animationStarted = true;
             requestAnimationFrame(animate);
+          }
+          if (window.TRAFFIC_LIGHT_MANAGER && typeof window.TRAFFIC_LIGHT_MANAGER.startLoading === 'function') {
+            window.TRAFFIC_LIGHT_MANAGER.startLoading();
           }
         };
         try {
