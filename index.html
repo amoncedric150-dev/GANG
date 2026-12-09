@@ -368,18 +368,18 @@
     // =========================================================================
     const HDRI_REGISTRY = {
       day: {
-        label: 'Journée — MorningSkyHDRI011B',
-        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/MorningSkyHDRI011B_2K_HDR.exr',
+        label: 'Journée — DaySkyHDRI065B',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/DaySkyHDRI065B_2K_HDR.exr',
         preload: true
       },
       sunsetA: {
-        label: 'Fin de journée A — DaySkyHDRI069B',
-        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/DaySkyHDRI069B_2K_HDR.exr',
+        label: 'Fin de journée — EveningSkyHDRI046B',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/EveningSkyHDRI046B_2K_HDR.exr',
         preload: true
       },
       sunsetB: {
-        label: 'Fin de journée B — EveningSkyHDRI046B',
-        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/Road015B_2K-JPG/EveningSkyHDRI046B_2K_HDR.exr',
+        label: 'Aube / Crépuscule — MorningSkyHDRI014A',
+        url: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/MorningSkyHDRI014A_2K_HDR.exr',
         preload: true
       },
       storm: {
@@ -1981,10 +1981,22 @@
     const container = document.getElementById('canvas-container');
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x87ceeb);
-    scene.fog = new THREE.Fog(0x87ceeb, 3200, 6000);
+    scene.fog = new THREE.Fog(0x87ceeb, 260, 1400);
 
-    const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 4500);
-    camera.position.set(-255, 6.5, -120);
+    const THIRD_PERSON_CAM = {
+      playerHeight: 3.0,
+      dist: 1.52 * 3.0,   // 4.56 m (indexUno.html CAMP.street)
+      pitch: 0.24,        // rad (~13.75 deg)
+      tgt: 0.76 * 3.0,    // 2.28 m hauteur cible
+      look: 0.12 * 3.0,   // 0.36 m offset lookAt (total 2.64 m)
+      fov: 62
+    };
+    const camera = new THREE.PerspectiveCamera(THIRD_PERSON_CAM.fov, window.innerWidth / window.innerHeight, 0.5, 4500);
+    camera.position.set(
+      -302.75,
+      THIRD_PERSON_CAM.tgt + Math.sin(THIRD_PERSON_CAM.pitch) * THIRD_PERSON_CAM.dist,
+      -305 + Math.cos(THIRD_PERSON_CAM.pitch) * THIRD_PERSON_CAM.dist
+    );
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2001,10 +2013,18 @@
     // 4A. GESTIONNAIRE CENTRALISÉ DES MATÉRIAUX & TEXTURES
     // =========================================================================
     const RAIN_SHARED_UNIFORMS = {
-      uRainWetness:   { value: 0.0 },
-      uRainIntensity: { value: 0.0 },
-      uRainTime:      { value: 0.0 },
-      uShelterMask:   { value: null }
+      uRainWetness:     { value: 0.0 },
+      uRainIntensity:   { value: 0.0 },
+      uRainTime:        { value: 0.0 },
+      uRippleTime:      { value: 0.0 },
+      uShelterMask:     { value: null },
+      uRainCamPos:      { value: new THREE.Vector3() },
+      uFogGlowColor:    { value: new THREE.Color(0x63706b) },
+      uFogGlowStrength: { value: 0.0 },
+      uEvening:         { value: 0.0 },
+      uWetReflFade:     { value: 1.0 },
+      uBackToSun:       { value: 0.0 },
+      uBuildingReflectHook: { value: 0.0 }
     };
     window.RAIN_SHARED_UNIFORMS = RAIN_SHARED_UNIFORMS;
 
@@ -2321,7 +2341,7 @@ float busFbm(vec2 p) {
   float v = 0.0;
   float a = 0.5;
   mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 3; i++) {
     v += a * busNoise(p);
     p = rot * p * 2.03 + vec2(17.1, 31.7);
     a *= 0.5;
@@ -2369,6 +2389,14 @@ float busFbm(vec2 p) {
             shader.uniforms.uRainWetness = RAIN_SHARED_UNIFORMS.uRainWetness;
             shader.uniforms.uRainIntensity = RAIN_SHARED_UNIFORMS.uRainIntensity;
             shader.uniforms.uRainTime = RAIN_SHARED_UNIFORMS.uRainTime;
+            shader.uniforms.uRippleTime = RAIN_SHARED_UNIFORMS.uRippleTime;
+            shader.uniforms.uRainCamPos = RAIN_SHARED_UNIFORMS.uRainCamPos;
+            shader.uniforms.uFogGlowColor = RAIN_SHARED_UNIFORMS.uFogGlowColor;
+            shader.uniforms.uFogGlowStrength = RAIN_SHARED_UNIFORMS.uFogGlowStrength;
+            shader.uniforms.uEvening = RAIN_SHARED_UNIFORMS.uEvening;
+            shader.uniforms.uWetReflFade = RAIN_SHARED_UNIFORMS.uWetReflFade;
+            shader.uniforms.uBackToSun = RAIN_SHARED_UNIFORMS.uBackToSun;
+            shader.uniforms.uBuildingReflectHook = RAIN_SHARED_UNIFORMS.uBuildingReflectHook;
             shader.vertexShader = 'varying vec3 vWetWorldPos;\n' + shader.vertexShader.replace(
               '#include <begin_vertex>',
               '#include <begin_vertex>\nvWetWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
@@ -2377,6 +2405,14 @@ float busFbm(vec2 p) {
 uniform float uRainWetness;
 uniform float uRainIntensity;
 uniform float uRainTime;
+uniform float uRippleTime;
+uniform vec3 uRainCamPos;
+uniform vec3 uFogGlowColor;
+uniform float uFogGlowStrength;
+uniform float uEvening;
+uniform float uWetReflFade;
+uniform float uBackToSun;
+uniform float uBuildingReflectHook;
 varying vec3 vWetWorldPos;
 float wetHash(vec2 p) {
   vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -2412,47 +2448,128 @@ float wetFbm(vec2 p) {
               float organic = wetFbm(wp * 1.45 + warp * 1.35);
               float micro = wetNoise(vWetWorldPos.xz * 0.16 + warp * 2.0);
               float wetnessField = clamp(organic * 0.82 + micro * 0.18, 0.0, 1.0);
-              // Q1 (x < -200): majoritairement humide | Q2 (-200..200): majoritairement sec | Q3 (x > 200): mix naturel
-              float wQ1 = 1.0 - smoothstep(-225.0, -175.0, vWetWorldPos.x);
-              float wQ3 = smoothstep(175.0, 225.0, vWetWorldPos.x);
+              // Q1 inchangé (humide) | Q2: 50% humide / 50% sec | Q3: ~30% humide / 70% sec (bordures organiques sans limite nette)
+              float warpedX = vWetWorldPos.x + warp.x * 45.0;
+              float wQ1 = 1.0 - smoothstep(-260.0, -140.0, warpedX);
+              float wQ3 = smoothstep(140.0, 260.0, warpedX);
               float wQ2 = clamp(1.0 - wQ1 - wQ3, 0.0, 1.0);
-              float threshold = wQ1 * 0.39 + wQ2 * 0.56 + wQ3 * 0.47;
-              // 4 niveaux d'humidité : état de base intact à uRainWetness=0, toute la ville mouillée pendant la pluie
-              float effThreshold = threshold - uRainWetness * 0.34;
-              float effWetnessField = mix(wetnessField, max(wetnessField, 0.88), uRainWetness);
+              float threshold = wQ1 * 0.39 + wQ2 * 0.49 + wQ3 * 0.58;
+              // 4 niveaux d'humidité : état de base intact à uRainWetness=0, flaques étendues partout en grosse pluie
+              float heavyWet = smoothstep(0.45, 1.0, uRainWetness);
+              float effThreshold = threshold - uRainWetness * 0.34 - heavyWet * 0.12;
+              float effWetnessField = mix(wetnessField, clamp(wetnessField * 0.55 + 0.45 + heavyWet * 0.10, 0.0, 1.0), uRainWetness);
               float wetMask = smoothstep(effThreshold - 0.12, effThreshold + 0.12, effWetnessField);
-              float soakedMask = smoothstep(effThreshold + 0.04, effThreshold + 0.22, effWetnessField);
+              float soakedMask = smoothstep(effThreshold + 0.04 - heavyWet * 0.08, effThreshold + 0.22 - heavyWet * 0.08, effWetnessField);
               float puddleField = effWetnessField * 0.85 + (1.0 - micro) * 0.15;
-              float puddleMask = smoothstep(effThreshold + 0.18 - uRainWetness * 0.08, effThreshold + 0.30 - uRainWetness * 0.08, puddleField);
+              float puddleMask = smoothstep(effThreshold + 0.14 - uRainWetness * 0.08 - heavyWet * 0.14, effThreshold + 0.28 - uRainWetness * 0.08 - heavyWet * 0.14, puddleField);
 
-              // Niveau 1 (wetMask = 0) strictement inchangé (1.0) ; assombrissement progressif pour niveaux 2, 3 et 4
-              float dampAlbedo = mix(0.84, 0.86, uSunset);
+              // Niveau 1 (wetMask = 0) strictement inchangé (1.0) ; assombrissement naturel fidèle aux assets du bitume
+              float dampAlbedo = mix(0.80, 0.84, uSunset);
               float soakedAlbedo = mix(0.68, 0.72, uSunset);
-              float puddleAlbedo = mix(0.54, 0.58, uSunset);
+              float puddleAlbedo = mix(0.56, 0.62, uSunset);
               float albedoMul = mix(1.0, dampAlbedo, wetMask);
               albedoMul = mix(albedoMul, soakedAlbedo, soakedMask);
               albedoMul = mix(albedoMul, puddleAlbedo, puddleMask);
               diffuseColor.rgb *= albedoMul;
 
-              // Préserve le micro-grain issu de roughnessMap tout en ciblant les plages physiques des 4 niveaux
+              // Préserve le micro-grain issu de roughnessMap tout en permettant les reflets spéculaires du ciel sur l'eau
               float rDetail = clamp(roughnessFactor / max(roughness, 0.01), 0.75, 1.15);
               float targetRough = roughnessFactor;
-              targetRough = mix(targetRough, clamp(0.40 * rDetail, 0.35, 0.45), wetMask);
-              targetRough = mix(targetRough, clamp(0.25 * rDetail, 0.20, 0.30), soakedMask);
-              targetRough = mix(targetRough, clamp(0.11 * mix(1.0, rDetail, 0.35), 0.08, 0.16), puddleMask);
+              targetRough = mix(targetRough, clamp(0.36 * rDetail, 0.30, 0.42), wetMask);
+              targetRough = mix(targetRough, clamp(0.21 * rDetail, 0.16, 0.26), soakedMask);
+              targetRough = mix(targetRough, clamp(0.07 * mix(1.0, rDetail, 0.25), 0.05, 0.11), puddleMask);
               roughnessFactor = targetRough;`
             ).replace(
               '#include <normal_fragment_maps>',
               `#include <normal_fragment_maps>
-              // Lissage naturel des micro-normales dans les accumulations d'eau + ondes de pluie légères uniquement quand il pleut
-              float rippleWave = 0.0;
-              if (uRainIntensity > 0.02) {
-                vec2 rLocal = fract(vWetWorldPos.xz * 1.1) - 0.5;
-                float rPhase = fract(uRainTime * 1.35 + wetHash(floor(vWetWorldPos.xz * 1.1)) * 6.283);
-                float rDist = length(rLocal);
-                rippleWave = sin((rDist - rPhase * 0.45) * 34.0) * max(0.0, 1.0 - rDist * 3.0) * (1.0 - rPhase) * puddleMask * uRainIntensity * 0.14;
+              // Ondulations fines, irrégulières et naturelles (sans grille ni cercles sombres) + court-circuit si sec
+              vec2 rippleSlope = vec2(0.0);
+              float rippleSurface = clamp(puddleMask + soakedMask * 0.62 + wetMask * 0.26 * smoothstep(0.30, 0.90, uRainIntensity), 0.0, 1.0);
+              if (uRainIntensity > 0.01 && rippleSurface > 0.01) {
+                float camDist = length(vWetWorldPos.xz - uRainCamPos.xz);
+                float farVis = smoothstep(6.0, 28.0, camDist);
+                float ringFade = 1.0 - smoothstep(78.0, 125.0, camDist);
+                if (ringFade > 0.01) {
+                  float heavyRipple = smoothstep(0.45, 1.0, uRainIntensity);
+                  float gentleRainFade = smoothstep(0.01, 0.16, uRainIntensity);
+
+                  mat2 rot1 = mat2(0.80, -0.60, 0.60, 0.80);
+                  vec2 rUv = (rot1 * vWetWorldPos.xz) * 1.80;
+                  vec2 rCell = floor(rUv);
+                  float rSpeed1 = 0.72 + 0.60 * wetHash(rCell + vec2(17.3, 9.1));
+                  float rTime = uRippleTime * 1.55 * rSpeed1 + wetHash(rCell);
+                  float rCycle = floor(rTime);
+                  float rPhase = fract(rTime);
+                  float rMask1 = step(0.82 - uRainIntensity * 0.76, wetHash(rCell + rCycle * 0.73));
+                  vec2 rJitter = vec2(wetHash(rCell + rCycle * 0.31 + 0.17), wetHash(rCell + rCycle * 0.47 + 8.23)) * 0.58 - 0.29;
+                  vec2 rLocal = (fract(rUv) - 0.5) - rJitter;
+                  float rDist = length(rLocal);
+                  float rMax1 = 0.24 + 0.16 * wetHash(rCell + rCycle * 0.41);
+                  float band1 = mix(0.065 - heavyRipple * 0.014, 0.138, farVis);
+                  float dRing1 = rDist - rPhase * rMax1;
+                  float w1 = exp(-pow(dRing1 / band1, 2.0)) * cos(dRing1 * 15.5) * (1.0 - rPhase) * rMask1;
+                  rippleSlope += (rLocal / max(rDist, 0.001)) * w1 * mix(0.28 + heavyRipple * 0.14, 0.78, farVis);
+
+                  if (uRainIntensity > 0.35) {
+                    mat2 rot2 = mat2(0.54, 0.84, -0.84, 0.54);
+                    vec2 rUv2 = (rot2 * vWetWorldPos.xz) * 3.00 + vec2(4.3, 7.9);
+                    vec2 rCell2 = floor(rUv2);
+                    float rSpeed2 = 0.68 + 0.66 * wetHash(rCell2 + vec2(23.7, 5.4));
+                    float rTime2 = uRippleTime * 2.05 * rSpeed2 + wetHash(rCell2);
+                    float rCycle2 = floor(rTime2);
+                    float rPhase2 = fract(rTime2);
+                    float rHeavyMix = smoothstep(0.35, 0.95, uRainIntensity);
+                    float rMask2 = step(1.0 - rHeavyMix * 0.82, wetHash(rCell2 + rCycle2 * 0.61));
+                    vec2 rJitter2 = vec2(wetHash(rCell2 + rCycle2 * 0.29 + 1.3), wetHash(rCell2 + rCycle2 * 0.53 + 6.7)) * 0.58 - 0.29;
+                    vec2 rLocal2 = (fract(rUv2) - 0.5) - rJitter2;
+                    float rDist2 = length(rLocal2);
+                    float rMax2 = 0.22 + 0.16 * wetHash(rCell2 + rCycle2 * 0.37);
+                    float band2 = mix(0.058 - heavyRipple * 0.012, 0.128, farVis);
+                    float dRing2 = rDist2 - rPhase2 * rMax2;
+                    float w2 = exp(-pow(dRing2 / band2, 2.0)) * cos(dRing2 * 17.5) * (1.0 - rPhase2) * rMask2 * rHeavyMix;
+                    rippleSlope += (rLocal2 / max(rDist2, 0.001)) * w2 * mix(0.20 + heavyRipple * 0.12, 0.58, farVis);
+                  }
+
+                  rippleSlope *= rippleSurface * gentleRainFade * (0.45 + 0.55 * uRainIntensity) * ringFade;
+                }
               }
-              normal = normalize(mix(normal, geometryNormal + vec3(rippleWave, 0.0, rippleWave), puddleMask * 0.78));`
+              normal = normalize(mix(normal, geometryNormal + vec3(rippleSlope.x, 0.0, rippleSlope.y), clamp(puddleMask * 0.88 + soakedMask * 0.50 + wetMask * 0.24, 0.0, 0.92)));`
+            ).replace(
+              '#include <lights_fragment_end>',
+              `#include <lights_fragment_end>
+              // Reflet naturel sur les zones humides (sans teinte bleue ni voile blanc) adapté à la caméra 3e personne
+              float sunWetArea = clamp(wetMask * 0.60 + soakedMask * 0.90 + puddleMask, 0.0, 1.0);
+              float wetFresnel = 1.0 - clamp(normal.z, 0.0, 1.0);
+              wetFresnel = wetFresnel * wetFresnel;
+              float reflFade = mix(uWetReflFade, 1.0, clamp(uRainWetness, 0.0, 1.0));
+              float wetSpec = mix(0.24, mix(0.75, 1.05, uRainWetness) + puddleMask * 0.45 + uSunset * 0.15, reflFade);
+              reflectedLight.directSpecular *= mix(0.18, wetSpec, sunWetArea);
+              // Bitume sec clair, chaud et lisible sous tous les angles (inspiré GTA 6) sans modifier les reflets des zones humides ni la pluie
+              float backToSun = uBackToSun * (1.0 - uRainWetness);
+              float dryLift = (1.0 - sunWetArea) * (1.0 - uRainWetness);
+              if (dryLift > 0.001) {
+                reflectedLight.directDiffuse *= (1.0 + dryLift * (0.34 + backToSun * 0.14));
+                reflectedLight.indirectDiffuse *= (1.0 + dryLift * 0.22);
+              }
+              float frontIbl = 0.72 + wetFresnel * 0.48 + uSunset * 0.32;
+              float waterOnly = clamp(puddleMask + soakedMask * 0.65, 0.0, 1.0);
+              float backIbl = mix(0.26, 0.58 + uSunset * 0.12, waterOnly) + wetFresnel * (0.08 + 0.22 * waterOnly);
+              float targetWetIbl = mix(frontIbl, backIbl, backToSun);
+              float dryIblDamp = mix(0.18, mix(0.24, targetWetIbl, reflFade), sunWetArea);
+              float wetReflectBoost = mix(1.02, 1.20, puddleMask * uRainWetness);
+              reflectedLight.indirectSpecular *= mix(dryIblDamp, wetReflectBoost, clamp(uRainWetness * 0.85 + uRainIntensity * 0.25, 0.0, 1.0) * sunWetArea);
+              if (uEvening > 0.001 && sunWetArea > 0.01) {
+                float eMix = uEvening * sunWetArea;
+                // Reflet solaire doré-jaune fidèle à EveningSkyHDRI046B uniquement sur directSpecular (pas de teinte orange dos au ciel)
+                reflectedLight.directSpecular *= mix(vec3(1.0), vec3(1.24, 1.02, 0.62), eMix) * (1.0 + eMix * 0.35);
+              }
+              if (uBuildingReflectHook > 0.001) {
+                reflectedLight.indirectSpecular *= (1.0 + uBuildingReflectHook * 0.0);
+              }
+              if (uFogGlowStrength > 0.001) {
+                float fogGlowMask = 0.50 + 0.30 * wetMask + 0.20 * puddleMask;
+                reflectedLight.indirectDiffuse += uFogGlowColor * (uFogGlowStrength * 0.075 * fogGlowMask);
+              }`
             );
           };
           mat.customProgramCacheKey = () => 'road_organic_wet_v5';
@@ -2479,14 +2596,14 @@ varying vec3 vSwWorldPos;
               vec2 swMaskUv = (vSwWorldPos.xz + 600.0) / 1200.0;
               float exposed = texture2D(uShelterMask, clamp(swMaskUv, 0.0, 1.0)).r;
               float swWet = uRainWetness * exposed;
-              diffuseColor.rgb *= mix(1.0, 0.68, swWet);`
+              diffuseColor.rgb *= mix(1.0, 0.76, swWet);`
             ).replace(
               '#include <roughnessmap_fragment>',
               `#include <roughnessmap_fragment>
               vec2 swMaskUv2 = (vSwWorldPos.xz + 600.0) / 1200.0;
               float exposed2 = texture2D(uShelterMask, clamp(swMaskUv2, 0.0, 1.0)).r;
               float swWet2 = uRainWetness * exposed2;
-              roughnessFactor = mix(roughnessFactor, 0.24, swWet2);`
+              roughnessFactor = mix(roughnessFactor, 0.16, swWet2);`
             );
           };
           mat.customProgramCacheKey = () => 'sidewalk_rain_wet_v1';
@@ -2531,7 +2648,9 @@ varying vec3 vSwWorldPos;
           if (mapType === 'map' && !tex && key === 'marking_crosswalk') {
             mat.map = createDefaultCrosswalkTexture();
           }
-          mat.needsUpdate = true;
+          mat.userData.baseRough = mat.roughness;
+            if (!mat.userData.baseColor) mat.userData.baseColor = mat.color.clone(); else mat.userData.baseColor.copy(mat.color);
+            mat.needsUpdate = true;
           return true;
         },
         updateTransform(key, { uvScale, uvRotation, normalScale, aoMapIntensity } = {}) {
@@ -2570,7 +2689,7 @@ varying vec3 vSwWorldPos;
             done++;
             if (onProgress) onProgress(done, total);
           }));
-          const timeout = new Promise(res => setTimeout(res, isMobileDevice ? 6000 : 12000));
+          const timeout = new Promise(res => setTimeout(res, isMobileDevice ? 4500 : 7500));
           return Promise.race([Promise.all(wrapped), timeout]);
         }
       };
@@ -2833,8 +2952,11 @@ varying vec3 vSwWorldPos;
 
     let navMode = 'orbit'; // 'orbit' ou 'pan'
     const controls = (() => {
-      const target = new THREE.Vector3(-165, 2.0, -120);
-      const spherical = new THREE.Spherical();
+      const target = new THREE.Vector3(-302.75, THIRD_PERSON_CAM.tgt, -305);
+      let yaw = 0;
+      let pitch = THIRD_PERSON_CAM.pitch;
+      let camDist = THIRD_PERSON_CAM.dist;
+      let lookOffset = THIRD_PERSON_CAM.look;
       const offset = new THREE.Vector3();
       let isDragging = false;
       let isPanning = false;
@@ -2842,18 +2964,26 @@ varying vec3 vSwWorldPos;
 
       function syncFromCamera() {
         offset.copy(camera.position).sub(target);
-        spherical.setFromVector3(offset);
+        const r = offset.length();
+        if (r > 0.001) {
+          camDist = r;
+          pitch = Math.asin(Math.max(-0.999, Math.min(0.999, offset.y / r)));
+          yaw = Math.atan2(offset.x, offset.z);
+        }
       }
       function update() {
-        spherical.phi = Math.max(0.03, Math.min(Math.PI / 2 - 0.02, spherical.phi));
-        spherical.radius = Math.max(3, Math.min(3500, spherical.radius));
-        offset.setFromSpherical(spherical);
-        camera.position.copy(target).add(offset);
-        camera.lookAt(target);
+        pitch = Math.max(-0.3, Math.min(1.45, pitch));
+        const cp = Math.cos(pitch);
+        const dx = Math.sin(yaw) * cp;
+        const dy = Math.sin(pitch);
+        const dz = Math.cos(yaw) * cp;
+        camera.position.set(target.x + dx * camDist, target.y + dy * camDist, target.z + dz * camDist);
+        if (camera.position.y < 0.5) camera.position.y = 0.5;
+        camera.lookAt(target.x, target.y + lookOffset, target.z);
       }
 
       function panBy(dx, dy) {
-        const panSpeed = Math.max(0.05, spherical.radius * 0.0014);
+        const panSpeed = Math.max(0.05, camDist * 0.004);
         const forward = new THREE.Vector3();
         camera.getWorldDirection(forward);
         forward.y = 0;
@@ -2885,8 +3015,8 @@ varying vec3 vSwWorldPos;
         if (isPanning) {
           panBy(dx, dy);
         } else {
-          spherical.theta -= dx * 0.006;
-          spherical.phi -= dy * 0.006;
+          yaw -= dx * 0.005;
+          pitch += dy * 0.003;
         }
         update();
       });
@@ -2895,7 +3025,7 @@ varying vec3 vSwWorldPos;
         e.preventDefault();
         syncFromCamera();
         const zoomFactor = e.deltaY > 0 ? 1.12 : 0.89;
-        spherical.radius *= zoomFactor;
+        camDist = Math.max(3, Math.min(3500, camDist * zoomFactor));
         update();
       }, { passive: false });
 
@@ -2925,7 +3055,7 @@ varying vec3 vSwWorldPos;
             y: (e.touches[0].clientY + e.touches[1].clientY) / 2
           };
           if (dist > 0) {
-            spherical.radius *= (lastPinchDist / dist);
+            camDist = Math.max(3, Math.min(3500, camDist * (lastPinchDist / dist)));
             lastPinchDist = dist;
           }
           if (lastPinchMid) {
@@ -2940,7 +3070,6 @@ varying vec3 vSwWorldPos;
         lastPinchMid = null;
       });
 
-      syncFromCamera();
       update();
       return {
         target: { set(x, y, z) { target.set(x, y, z); } },
@@ -4296,7 +4425,7 @@ varying vec3 vSwWorldPos;
         });
       });
 
-      // Géométries provisoires ultra-légères (2 InstancedMesh = 2 draw calls pour toute la ville, 0 lumière)
+      // Géométries provisoires ultra-légères conservées intactes pour Q2 et Q3
       const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.65, metalness: 0.45 });
       const headMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.45, metalness: 0.35 });
 
@@ -4305,40 +4434,896 @@ varying vec3 vSwWorldPos;
 
       let poleInst = null;
       let headInst = null;
+      const q1InstancedMeshes = [];
+      const q2InstancedMeshes = [];
+      const slMaterials = { q3Pole: poleMat, q3Head: headMat };
       let customGroup = null;
 
-      if (STREETLIGHT_SLOTS.length > 0) {
-        poleInst = new THREE.InstancedMesh(poleGeo, poleMat, STREETLIGHT_SLOTS.length);
-        headInst = new THREE.InstancedMesh(headGeo, headMat, STREETLIGHT_SLOTS.length);
+      const q1Slots = STREETLIGHT_SLOTS.filter(s => s.districtId === 'Q1');
+      const q2Slots = STREETLIGHT_SLOTS.filter(s => s.districtId === 'Q2');
+      const q3Slots = STREETLIGHT_SLOTS.filter(s => s.districtId === 'Q3');
+      const q3InstancedMeshes = [];
+
+      // =========================================================================
+      // LAMPADAIRES INDUSTRIELS MODERNES Q3 (MÂT CARRÉ, RENFORTS, TÊTE LED, INSTANCING)
+      // =========================================================================
+      if (q3Slots.length > 0) {
+        const q3MetalMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.72,
+          metalness: 0.88,
+          envMapIntensity: 0.35
+        });
+        q3MetalMat.userData.baseEnv = 0.35;
+        const q3BoltMat = new THREE.MeshLambertMaterial({ color: 0xd8dee9 });
+
+        // Effet lumineux LED rectangulaire (réutilise la logique grille LED + halo de TRAFFIC_SIGNAL_MATERIALS)
+        const q3LedMat = (() => {
+          const w = 64, h = 128;
+          const lc = document.createElement('canvas');
+          lc.width = w; lc.height = h;
+          const ctx = lc.getContext('2d');
+          const img = ctx.createImageData(w, h);
+          const d = img.data;
+          const cols = 6, rows = 11;
+          for (let py = 0; py < h; py++) {
+            const v = py / (h - 1);
+            for (let px = 0; px < w; px++) {
+              const u = px / (w - 1);
+              // Bordure de joint sombre autour du panneau LED
+              const borderX = Math.min(u, 1.0 - u);
+              const borderY = Math.min(v, 1.0 - v);
+              const inFrame = borderX > 0.045 && borderY > 0.035;
+              let val = 0.10;
+              if (inFrame) {
+                const gx = (u - 0.045) / 0.91 * cols;
+                const gy = (v - 0.035) / 0.93 * rows;
+                const fx = gx - Math.floor(gx) - 0.5;
+                const fy = gy - Math.floor(gy) - 0.5;
+                const dist = Math.hypot(fx, fy);
+                const dot = Math.max(0, 1.0 - dist * 2.5);
+                const core = Math.pow(dot, 1.8);
+                val = 0.24 + 0.76 * core;
+              }
+              const cByte = Math.round(Math.min(1.0, val) * 255);
+              const idx = (py * w + px) * 4;
+              d[idx] = cByte;
+              d[idx + 1] = Math.round(cByte * 0.96);
+              d[idx + 2] = Math.round(cByte * 0.84);
+              d[idx + 3] = 255;
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+          const ltex = new THREE.CanvasTexture(lc);
+          if (THREE.sRGBEncoding !== undefined) ltex.encoding = THREE.sRGBEncoding;
+          if (THREE.SRGBColorSpace !== undefined) ltex.colorSpace = THREE.SRGBColorSpace;
+          ltex.needsUpdate = true;
+          return new THREE.MeshBasicMaterial({ map: ltex, color: 0xfff5dc, toneMapped: false });
+        })();
+
+        const q3GlowMat = (() => {
+          const baseGlow = (window.TRAFFIC_SIGNAL_MATERIALS && window.TRAFFIC_SIGNAL_MATERIALS.materials && window.TRAFFIC_SIGNAL_MATERIALS.materials.vehicleGlow)
+            ? window.TRAFFIC_SIGNAL_MATERIALS.materials.vehicleGlow
+            : null;
+          if (baseGlow && baseGlow.map) {
+            return new THREE.MeshBasicMaterial({
+              map: baseGlow.map,
+              color: 0xffe8b6,
+              transparent: true,
+              opacity: 0.42,
+              blending: THREE.AdditiveBlending,
+              depthWrite: false,
+              toneMapped: false
+            });
+          }
+          return new THREE.MeshBasicMaterial({
+            color: 0xffe8b6,
+            transparent: true,
+            opacity: 0.35,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            toneMapped: false
+          });
+        })();
+
+        slMaterials.q3Metal = q3MetalMat;
+        delete slMaterials.q3Pole;
+        delete slMaterials.q3Head;
+
+        function fixQ3BoxUVs(rawGeo, uvScale, yDivisor) {
+          const g = applyBoxProjectionUVs(rawGeo, uvScale);
+          const uv = g.attributes.uv;
+          if (uv && yDivisor !== 1.0) {
+            for (let i = 0; i < uv.count; i++) uv.setY(i, uv.getY(i) * yDivisor);
+          }
+          return g;
+        }
+
+        // 1. Socle inférieur renforcé (plaque d'ancrage carrée + plinthe + 4 renforts inclinés sur les côtés)
+        const q3BaseGeo = (() => {
+          const parts = [];
+          const plate = new THREE.BoxGeometry(0.48, 0.055, 0.48);
+          plate.translate(0, 0.0275, 0);
+          parts.push(plate);
+
+          const plinth = new THREE.BoxGeometry(0.26, 0.10, 0.30);
+          plinth.translate(0, 0.105, 0);
+          parts.push(plinth);
+
+          // 4 goussets / renforts triangulaires inclinés sur les 4 faces du socle
+          const finShapeSide = new THREE.Shape();
+          finShapeSide.moveTo(0.08, 0.055);
+          finShapeSide.lineTo(0.22, 0.055);
+          finShapeSide.lineTo(0.08, 0.46);
+          finShapeSide.closePath();
+
+          const finGeoX1 = new THREE.ExtrudeGeometry(finShapeSide, { depth: 0.036, bevelEnabled: false });
+          finGeoX1.translate(0, 0, -0.018);
+          parts.push(finGeoX1);
+
+          const finGeoX2 = finGeoX1.clone();
+          finGeoX2.rotateY(Math.PI);
+          parts.push(finGeoX2);
+
+          const finShapeZ = new THREE.Shape();
+          finShapeZ.moveTo(0.10, 0.055);
+          finShapeZ.lineTo(0.22, 0.055);
+          finShapeZ.lineTo(0.10, 0.46);
+          finShapeZ.closePath();
+
+          const finGeoZ1 = new THREE.ExtrudeGeometry(finShapeZ, { depth: 0.036, bevelEnabled: false });
+          finGeoZ1.translate(0, 0, -0.018);
+          finGeoZ1.rotateY(Math.PI / 2);
+          parts.push(finGeoZ1);
+
+          const finGeoZ2 = finGeoZ1.clone();
+          finGeoZ2.rotateY(Math.PI);
+          parts.push(finGeoZ2);
+
+          const collar = new THREE.BoxGeometry(0.21, 0.06, 0.25);
+          collar.translate(0, 0.48, 0);
+          parts.push(collar);
+
+          return fixQ3BoxUVs(mergeGeometriesSimple(parts), 1.8, 0.125);
+        })();
+
+        // 4 boulons d'ancrage aux coins de la plaque carrée
+        const q3BoltsGeo = (() => {
+          const bolts = [];
+          [[-0.185, -0.185], [0.185, -0.185], [-0.185, 0.185], [0.185, 0.185]].forEach(([bx, bz]) => {
+            const b = new THREE.CylinderGeometry(0.022, 0.022, 0.038, 6);
+            b.translate(bx, 0.072, bz);
+            bolts.push(b);
+          });
+          return mergeGeometriesSimple(bolts);
+        })();
+
+        // 2. Mât vertical carré légèrement rectangulaire (hauteur unitaire 1.0 m)
+        const q3PoleGeo = fixQ3BoxUVs(new THREE.BoxGeometry(0.16, 1.0, 0.20), 1.8, 0.56);
+
+        // 3. Bras horizontal + fixation triangulaire dessous + tête LED rectangulaire inclinée
+        const q3HeadTilt = 0.16; // Inclinaison légère vers le bas (~9°)
+        const q3HeadCenterY = 0.04;
+        const q3HeadCenterZ = 1.62;
+
+        const q3HeadMetalGeo = (() => {
+          const parts = [];
+
+          // Manchon de fixation sur le haut du mât + capuchon supérieur
+          const sleeve = new THREE.BoxGeometry(0.20, 0.30, 0.24);
+          sleeve.translate(0, -0.02, 0);
+          parts.push(sleeve);
+
+          const topCap = new THREE.BoxGeometry(0.22, 0.045, 0.26);
+          topCap.translate(0, 0.145, 0);
+          parts.push(topCap);
+
+          // Bras supérieur horizontal carré/rectangulaire dépassant vers la chaussée (+Z)
+          const arm = new THREE.BoxGeometry(0.11, 0.12, 1.36);
+          arm.translate(0, 0.05, 0.68);
+          parts.push(arm);
+
+          // Renfort triangulaire (gousset) sous le bras horizontal
+          const gussetShape = new THREE.Shape();
+          gussetShape.moveTo(0.09, -0.56);
+          gussetShape.lineTo(0.09, -0.01);
+          gussetShape.lineTo(0.88, -0.01);
+          gussetShape.lineTo(0.88, -0.07);
+          gussetShape.lineTo(0.16, -0.56);
+          gussetShape.closePath();
+
+          const gusset = new THREE.ExtrudeGeometry(gussetShape, { depth: 0.055, bevelEnabled: false });
+          gusset.rotateY(-Math.PI / 2);
+          gusset.translate(0.0275, 0, 0);
+          parts.push(gusset);
+
+          // Tête LED rectangulaire moderne, légèrement inclinée vers le bas
+          const headParts = [];
+          const body = new THREE.BoxGeometry(0.44, 0.095, 0.78);
+          headParts.push(body);
+
+          // Ailettes de dissipation thermique sur le dessus de la tête LED
+          for (let f = -2; f <= 2; f++) {
+            const fin = new THREE.BoxGeometry(0.025, 0.025, 0.64);
+            fin.translate(f * 0.075, 0.058, 0.02);
+            headParts.push(fin);
+          }
+
+          // Cadre inférieur encadrant la face LED
+          const rimF = new THREE.BoxGeometry(0.44, 0.022, 0.05);
+          rimF.translate(0, -0.055, 0.365);
+          const rimB = rimF.clone();
+          rimB.translate(0, 0, -0.73);
+          const rimL = new THREE.BoxGeometry(0.045, 0.022, 0.68);
+          rimL.translate(-0.1975, -0.055, 0);
+          const rimR = rimL.clone();
+          rimR.translate(0.395, 0, 0);
+          headParts.push(rimF, rimB, rimL, rimR);
+
+          const headMeshGeo = mergeGeometriesSimple(headParts);
+          headMeshGeo.rotateX(q3HeadTilt);
+          headMeshGeo.translate(0, q3HeadCenterY, q3HeadCenterZ);
+          parts.push(headMeshGeo);
+
+          return fixQ3BoxUVs(mergeGeometriesSimple(parts), 1.8, 0.125);
+        })();
+
+        // Face inférieure détaillée avec petites LED visibles
+        const q3LedPanelGeo = (() => {
+          const panel = new THREE.PlaneGeometry(0.35, 0.68);
+          panel.rotateX(Math.PI / 2 + q3HeadTilt);
+          panel.translate(0, q3HeadCenterY - 0.052 * Math.cos(q3HeadTilt), q3HeadCenterZ - 0.052 * Math.sin(q3HeadTilt));
+          return panel;
+        })();
+
+        // Halo lumineux doux sous la tête LED (même système AdditiveBlending que les feux tricolores)
+        const q3GlowGeo = (() => {
+          const glow = new THREE.PlaneGeometry(0.68, 1.02);
+          glow.rotateX(Math.PI / 2 + q3HeadTilt);
+          glow.translate(0, q3HeadCenterY - 0.085 * Math.cos(q3HeadTilt), q3HeadCenterZ - 0.085 * Math.sin(q3HeadTilt));
+          return glow;
+        })();
 
         const dummy = new THREE.Object3D();
-        STREETLIGHT_SLOTS.forEach((s, idx) => {
-          // Poteau vertical ancré au sol du trottoir (y = curbH)
-          dummy.position.set(s.x, s.y + s.height / 2, s.z);
-          dummy.rotation.set(0, s.rotY, 0);
-          dummy.scale.set(s.scale.x, s.height, s.scale.z);
-          dummy.updateMatrix();
-          poleInst.setMatrixAt(idx, dummy.matrix);
+        const cnt = q3Slots.length;
+        const q3BaseI = new THREE.InstancedMesh(q3BaseGeo, q3MetalMat, cnt);
+        const q3BoltI = new THREE.InstancedMesh(q3BoltsGeo, q3BoltMat, cnt);
+        const q3PoleI = new THREE.InstancedMesh(q3PoleGeo, q3MetalMat, cnt);
+        const q3HeadI = new THREE.InstancedMesh(q3HeadMetalGeo, q3MetalMat, cnt);
+        const q3LedI = new THREE.InstancedMesh(q3LedPanelGeo, q3LedMat, cnt);
+        const q3GlowI = new THREE.InstancedMesh(q3GlowGeo, q3GlowMat, cnt);
 
-          // Bras + tête simplifiée orientés vers la chaussée (+Z local)
-          const armOffset = 0.55 * s.scale.x;
-          const hx = s.x + Math.sin(s.rotY) * armOffset;
-          const hz = s.z + Math.cos(s.rotY) * armOffset;
-          dummy.position.set(hx, s.y + s.height - 0.08, hz);
+        q3Slots.forEach((s, idx) => {
+          const sc = s.scale.x;
+          const totalH = s.height;
+          const baseH = 0.48 * sc;
+          const armBaseY = totalH - 0.15 * sc;
+          const poleLen = Math.max(1.5, armBaseY - 0.05 * sc);
+
+          dummy.position.set(s.x, s.y, s.z);
           dummy.rotation.set(0, s.rotY, 0);
-          dummy.scale.set(s.scale.x, s.scale.y, s.scale.z);
+          dummy.scale.set(sc, sc, sc);
           dummy.updateMatrix();
-          headInst.setMatrixAt(idx, dummy.matrix);
+          q3BaseI.setMatrixAt(idx, dummy.matrix);
+          q3BoltI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + 0.05 * sc + poleLen * 0.5, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, poleLen, sc);
+          dummy.updateMatrix();
+          q3PoleI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + armBaseY, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          q3HeadI.setMatrixAt(idx, dummy.matrix);
+          q3LedI.setMatrixAt(idx, dummy.matrix);
+          q3GlowI.setMatrixAt(idx, dummy.matrix);
         });
 
-        poleInst.instanceMatrix.needsUpdate = true;
-        headInst.instanceMatrix.needsUpdate = true;
-        poleInst.matrixAutoUpdate = false;
-        headInst.matrixAutoUpdate = false;
-        poleInst.updateMatrix();
-        headInst.updateMatrix();
+        var _pendingSyncQ3MetalMat = (poleQ3Mat) => {
+          if (!poleQ3Mat) return;
+          if (poleQ3Mat.map) q3MetalMat.map = poleQ3Mat.map;
+          if (poleQ3Mat.roughnessMap) q3MetalMat.roughnessMap = poleQ3Mat.roughnessMap;
+          if (poleQ3Mat.normalMap) {
+            q3MetalMat.normalMap = poleQ3Mat.normalMap;
+            q3MetalMat.normalScale.set(1.25, 1.25);
+          }
+          if (poleQ3Mat.metalnessMap) q3MetalMat.metalnessMap = poleQ3Mat.metalnessMap;
+          q3MetalMat.color.setHex(0xffffff);
+          q3MetalMat.roughness = 0.72;
+          q3MetalMat.metalness = 0.88;
+          q3MetalMat.envMapIntensity = 0.35;
+          q3MetalMat.userData.baseEnv = 0.35;
+          q3MetalMat.userData.baseRough = q3MetalMat.roughness;
+          if (!q3MetalMat.userData.baseColor) q3MetalMat.userData.baseColor = q3MetalMat.color.clone(); else q3MetalMat.userData.baseColor.copy(q3MetalMat.color);
+          q3MetalMat.needsUpdate = true;
+        };
 
-        streetlightsGroup.add(poleInst, headInst);
+        q3GlowI.renderOrder = 11;
+        [q3BaseI, q3BoltI, q3PoleI, q3HeadI, q3LedI, q3GlowI].forEach(inst => {
+          inst.instanceMatrix.needsUpdate = true;
+          inst.matrixAutoUpdate = false;
+          inst.updateMatrix();
+          inst.frustumCulled = false;
+          streetlightsGroup.add(inst);
+          q3InstancedMeshes.push(inst);
+        });
+      }
+
+      // =========================================================================
+      // LAMPADAIRES DÉCORATIFS Q1 (INSPIRÉS DE L'IMAGE DE RÉFÉRENCE, INSTANCING + FRUSTUM CULLING PAR ZONES)
+      // =========================================================================
+      if (q1Slots.length > 0) {
+        const q1MetalMat = new THREE.MeshStandardMaterial({
+          color: 0x16191f,
+          roughness: 0.34,
+          metalness: 0.78
+        });
+        const q1BoltMat = new THREE.MeshLambertMaterial({ color: 0xd8dee9 });
+        const q1ReflectorMat = new THREE.MeshLambertMaterial({ color: 0xf4c56a, side: THREE.DoubleSide });
+        const q1GlassMat = new THREE.MeshStandardMaterial({
+          color: 0xf6c97a,
+          transparent: true,
+          opacity: 0.28,
+          roughness: 0.14,
+          metalness: 0.08,
+          depthWrite: false
+        });
+        const q1BulbMat = new THREE.MeshBasicMaterial({ color: 0xffe49e });
+        slMaterials.q1Metal = q1MetalMat;
+        slMaterials.q1Glass = q1GlassMat;
+
+        // 1. Grand socle noir mouluré et cannelé (y = 0 .. 1.38 m)
+        const q1BaseGeo = (() => {
+          const pts = [
+            new THREE.Vector2(0.00, 0.00),
+            new THREE.Vector2(0.24, 0.00),
+            new THREE.Vector2(0.24, 0.22),
+            new THREE.Vector2(0.255, 0.235),
+            new THREE.Vector2(0.255, 0.265),
+            new THREE.Vector2(0.225, 0.285),
+            new THREE.Vector2(0.245, 0.32),
+            new THREE.Vector2(0.245, 0.36),
+            new THREE.Vector2(0.205, 0.40),
+            new THREE.Vector2(0.220, 0.43),
+            new THREE.Vector2(0.195, 0.46),
+            new THREE.Vector2(0.165, 0.62),
+            new THREE.Vector2(0.138, 0.85),
+            new THREE.Vector2(0.125, 1.08),
+            new THREE.Vector2(0.148, 1.12),
+            new THREE.Vector2(0.148, 1.16),
+            new THREE.Vector2(0.122, 1.20),
+            new THREE.Vector2(0.132, 1.24),
+            new THREE.Vector2(0.105, 1.28),
+            new THREE.Vector2(0.082, 1.35),
+            new THREE.Vector2(0.094, 1.38),
+            new THREE.Vector2(0.00, 1.38)
+          ];
+          const lathe = new THREE.LatheGeometry(pts, 16);
+          // Cannelures verticales subtiles sur la cloche du socle (y = 0.46 .. 1.08)
+          const pos = lathe.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            if (y > 0.47 && y < 1.07) {
+              const r = Math.hypot(x, z);
+              if (r > 0.05) {
+                const ang = Math.atan2(z, x);
+                const flute = Math.cos(ang * 8.0) * 0.009 * Math.sin(((y - 0.47) / 0.60) * Math.PI);
+                const k = (r + flute) / r;
+                pos.setX(i, x * k);
+                pos.setZ(i, z * k);
+              }
+            }
+          }
+          lathe.computeVertexNormals();
+          const buv = lathe.attributes.uv;
+          if (buv) { for (let i = 0; i < buv.count; i++) buv.setY(i, buv.getY(i) * 0.25); }
+          return lathe;
+        })();
+
+        // Boulons argentés du socle (4 paires à 90°)
+        const q1BoltsGeo = (() => {
+          const bolts = [];
+          for (let k = 0; k < 4; k++) {
+            const a = k * (Math.PI / 2) + Math.PI / 4;
+            const cx = Math.cos(a) * 0.241;
+            const cz = Math.sin(a) * 0.241;
+            [0.075, 0.165].forEach(by => {
+              const b = new THREE.SphereGeometry(0.013, 6, 5);
+              b.translate(cx, by, cz);
+              bolts.push(b);
+            });
+          }
+          return mergeGeometriesSimple(bolts);
+        })();
+
+        // 2. Long mât cylindrique noir élancé (hauteur unitaire 1.0 m, étiré entre socle et lanterne)
+        const q1PoleGeo = new THREE.CylinderGeometry(0.056, 0.076, 1.0, 12);
+        { const puv = q1PoleGeo.attributes.uv; if (puv) { for (let i = 0; i < puv.count; i++) puv.setY(i, puv.getY(i) * 0.55); } }
+
+        // 3. Tête de lanterne décorative complète (origine y = 0 au bas du raccord supérieur, s'étend de 0 à 1.18 m)
+        const q1HeadMetalGeo = (() => {
+          const parts = [];
+          // Raccord mouluré + collerette sous la lanterne + bol inférieur
+          const neckPts = [
+            new THREE.Vector2(0.00, 0.00),
+            new THREE.Vector2(0.078, 0.00),
+            new THREE.Vector2(0.088, 0.03),
+            new THREE.Vector2(0.068, 0.06),
+            new THREE.Vector2(0.095, 0.10),
+            new THREE.Vector2(0.072, 0.13),
+            new THREE.Vector2(0.084, 0.17),
+            new THREE.Vector2(0.068, 0.21),
+            new THREE.Vector2(0.112, 0.25),
+            new THREE.Vector2(0.158, 0.34),
+            new THREE.Vector2(0.164, 0.40),
+            new THREE.Vector2(0.145, 0.43),
+            new THREE.Vector2(0.00, 0.43)
+          ];
+          parts.push(new THREE.LatheGeometry(neckPts, 16));
+
+          // 4 montants fins galbés reliant le bol inférieur au chapeau
+          for (let i = 0; i < 4; i++) {
+            const ang = i * (Math.PI / 2) + Math.PI / 4;
+            const dx = Math.cos(ang), dz = Math.sin(ang);
+            const curve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(dx * 0.145, 0.40, dz * 0.145),
+              new THREE.Vector3(dx * 0.195, 0.58, dz * 0.195),
+              new THREE.Vector3(dx * 0.275, 0.78, dz * 0.275),
+              new THREE.Vector3(dx * 0.305, 0.90, dz * 0.305)
+            ]);
+            parts.push(new THREE.TubeGeometry(curve, 6, 0.013, 5, false));
+          }
+
+          // Large chapeau circulaire à double dôme + bordure + fleuron sommital
+          const capPts = [
+            new THREE.Vector2(0.28, 0.89),
+            new THREE.Vector2(0.36, 0.90),
+            new THREE.Vector2(0.46, 0.91),
+            new THREE.Vector2(0.475, 0.93),
+            new THREE.Vector2(0.45, 0.96),
+            new THREE.Vector2(0.35, 1.02),
+            new THREE.Vector2(0.22, 1.08),
+            new THREE.Vector2(0.09, 1.12),
+            new THREE.Vector2(0.052, 1.135),
+            new THREE.Vector2(0.048, 1.16),
+            new THREE.Vector2(0.025, 1.18),
+            new THREE.Vector2(0.00, 1.185)
+          ];
+          parts.push(new THREE.LatheGeometry(capPts, 18));
+          const mergedHead = mergeGeometriesSimple(parts);
+          const huv = mergedHead.attributes.uv;
+          if (huv) { for (let i = 0; i < huv.count; i++) huv.setY(i, huv.getY(i) * 0.25); }
+          return mergedHead;
+        })();
+
+        // Réflecteur interne doré sous le chapeau
+        const q1ReflectorGeo = (() => {
+          const refPts = [
+            new THREE.Vector2(0.02, 0.96),
+            new THREE.Vector2(0.16, 0.93),
+            new THREE.Vector2(0.29, 0.895),
+            new THREE.Vector2(0.33, 0.89)
+          ];
+          return new THREE.LatheGeometry(refPts, 14);
+        })();
+
+        // Diffuseur en verre transparent ambré
+        const q1GlassGeo = (() => {
+          const gPts = [
+            new THREE.Vector2(0.142, 0.42),
+            new THREE.Vector2(0.175, 0.56),
+            new THREE.Vector2(0.228, 0.74),
+            new THREE.Vector2(0.272, 0.895)
+          ];
+          return new THREE.LatheGeometry(gPts, 14);
+        })();
+
+        // Ampoule centrale visible (culot + globe lumineux)
+        const q1BulbGeo = (() => {
+          const bPts = [
+            new THREE.Vector2(0.00, 0.89),
+            new THREE.Vector2(0.032, 0.89),
+            new THREE.Vector2(0.032, 0.82),
+            new THREE.Vector2(0.056, 0.76),
+            new THREE.Vector2(0.062, 0.69),
+            new THREE.Vector2(0.046, 0.62),
+            new THREE.Vector2(0.020, 0.59),
+            new THREE.Vector2(0.00, 0.585)
+          ];
+          return new THREE.LatheGeometry(bPts, 12);
+        })();
+
+        const dummy = new THREE.Object3D();
+        const cnt = q1Slots.length;
+        const baseI = new THREE.InstancedMesh(q1BaseGeo, q1MetalMat, cnt);
+        const boltI = new THREE.InstancedMesh(q1BoltsGeo, q1BoltMat, cnt);
+        const poleI = new THREE.InstancedMesh(q1PoleGeo, q1MetalMat, cnt);
+        const headI = new THREE.InstancedMesh(q1HeadMetalGeo, q1MetalMat, cnt);
+        const reflI = new THREE.InstancedMesh(q1ReflectorGeo, q1ReflectorMat, cnt);
+        const bulbI = new THREE.InstancedMesh(q1BulbGeo, q1BulbMat, cnt);
+        const glassI = new THREE.InstancedMesh(q1GlassGeo, q1GlassMat, cnt);
+
+        q1Slots.forEach((s, idx) => {
+          const sc = s.scale.x;
+          const scXZ = sc * 1.24; // Forme plus robuste et équilibrée sans changer la hauteur totale
+          const totalH = s.height;
+          const baseTopH = 1.38 * sc;
+          const headH = 1.18 * sc;
+          const poleLen = Math.max(1.2, totalH - baseTopH - headH);
+          const headBaseY = s.y + baseTopH + poleLen;
+
+          dummy.position.set(s.x, s.y, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(scXZ, sc, scXZ);
+          dummy.updateMatrix();
+          baseI.setMatrixAt(idx, dummy.matrix);
+          boltI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + baseTopH + poleLen * 0.5 - 0.02 * sc, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(scXZ, poleLen + 0.04 * sc, scXZ);
+          dummy.updateMatrix();
+          poleI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, headBaseY, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(scXZ, sc, scXZ);
+          dummy.updateMatrix();
+          headI.setMatrixAt(idx, dummy.matrix);
+          reflI.setMatrixAt(idx, dummy.matrix);
+          bulbI.setMatrixAt(idx, dummy.matrix);
+          glassI.setMatrixAt(idx, dummy.matrix);
+        });
+
+        var _pendingSyncQ1MetalMat = (poleQ1Mat) => {
+          if (!poleQ1Mat) return;
+          if (poleQ1Mat.map) q1MetalMat.map = poleQ1Mat.map;
+          if (poleQ1Mat.roughnessMap) q1MetalMat.roughnessMap = poleQ1Mat.roughnessMap;
+          if (poleQ1Mat.normalMap) {
+            q1MetalMat.normalMap = poleQ1Mat.normalMap;
+            q1MetalMat.normalScale.set(0.42, 0.42);
+          }
+          if (poleQ1Mat.metalnessMap) q1MetalMat.metalnessMap = poleQ1Mat.metalnessMap;
+          q1MetalMat.color.setHex(0xffffff);
+          q1MetalMat.roughness = 0.88;
+          q1MetalMat.metalness = 0.85;
+          q1MetalMat.userData.baseRough = q1MetalMat.roughness;
+          if (!q1MetalMat.userData.baseColor) q1MetalMat.userData.baseColor = q1MetalMat.color.clone(); else q1MetalMat.userData.baseColor.copy(q1MetalMat.color);
+          q1MetalMat.needsUpdate = true;
+        };
+
+        glassI.renderOrder = 12;
+        [baseI, boltI, poleI, headI, reflI, bulbI, glassI].forEach(inst => {
+          inst.instanceMatrix.needsUpdate = true;
+          inst.matrixAutoUpdate = false;
+          inst.updateMatrix();
+          inst.frustumCulled = false;
+          streetlightsGroup.add(inst);
+          q1InstancedMeshes.push(inst);
+        });
+      }
+
+      // =========================================================================
+      // LAMPADAIRES DÉCORATIFS Q2 (MODÈLE PROCÉDURAL EN CROCHET, PLUS IMPOSANT, INSTANCING)
+      // =========================================================================
+      if (q2Slots.length > 0) {
+        const q2MetalMat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          roughness: 0.45,
+          metalness: 0.82
+        });
+        const q2BoltMat = new THREE.MeshLambertMaterial({ color: 0xd8dee9 });
+        const q2ReflectorMat = new THREE.MeshLambertMaterial({ color: 0xf5cb76, side: THREE.DoubleSide });
+        const q2GlassMat = new THREE.MeshStandardMaterial({
+          color: 0xf7cf86,
+          transparent: true,
+          opacity: 0.30,
+          roughness: 0.12,
+          metalness: 0.08,
+          depthWrite: false
+        });
+        const q2BulbMat = new THREE.MeshBasicMaterial({ color: 0xffe6a3 });
+        slMaterials.q2Metal = q2MetalMat;
+        slMaterials.q2Glass = q2GlassMat;
+
+        // 1. Grand socle métallique noir mouluré et cannelé (y = 0.00 .. 1.58 m)
+        const q2BaseGeo = (() => {
+          const pts = [
+            new THREE.Vector2(0.00, 0.00),
+            new THREE.Vector2(0.34, 0.00),
+            new THREE.Vector2(0.34, 0.05),
+            new THREE.Vector2(0.32, 0.06),
+            new THREE.Vector2(0.31, 0.24),
+            new THREE.Vector2(0.335, 0.26),
+            new THREE.Vector2(0.335, 0.30),
+            new THREE.Vector2(0.285, 0.33),
+            new THREE.Vector2(0.305, 0.37),
+            new THREE.Vector2(0.26, 0.42),
+            new THREE.Vector2(0.24, 0.46),
+            new THREE.Vector2(0.20, 0.68),
+            new THREE.Vector2(0.165, 0.96),
+            new THREE.Vector2(0.145, 1.24),
+            new THREE.Vector2(0.175, 1.28),
+            new THREE.Vector2(0.175, 1.33),
+            new THREE.Vector2(0.135, 1.38),
+            new THREE.Vector2(0.152, 1.44),
+            new THREE.Vector2(0.115, 1.50),
+            new THREE.Vector2(0.128, 1.56),
+            new THREE.Vector2(0.095, 1.58),
+            new THREE.Vector2(0.00, 1.58)
+          ];
+          const lathe = new THREE.LatheGeometry(pts, 16);
+          const pos = lathe.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+            if (y > 0.47 && y < 1.23) {
+              const r = Math.hypot(x, z);
+              if (r > 0.05) {
+                const ang = Math.atan2(z, x);
+                const flute = Math.cos(ang * 10.0) * 0.010 * Math.sin(((y - 0.47) / 0.76) * Math.PI);
+                const k = (r + flute) / r;
+                pos.setX(i, x * k);
+                pos.setZ(i, z * k);
+              }
+            }
+          }
+          lathe.computeVertexNormals();
+          const buv = lathe.attributes.uv;
+          if (buv) { for (let i = 0; i < buv.count; i++) buv.setY(i, buv.getY(i) * 0.25); }
+          return lathe;
+        })();
+
+        // Fixations métalliques du socle (8 boulons d'ancrage bas + 8 rivets haut)
+        const q2BoltsGeo = (() => {
+          const bolts = [];
+          for (let k = 0; k < 8; k++) {
+            const a = k * (Math.PI / 4);
+            const b1 = new THREE.SphereGeometry(0.017, 6, 5);
+            b1.translate(Math.cos(a) * 0.328, 0.08, Math.sin(a) * 0.328);
+            bolts.push(b1);
+
+            const b2 = new THREE.SphereGeometry(0.014, 6, 5);
+            b2.translate(Math.cos(a + Math.PI / 8) * 0.305, 0.21, Math.sin(a + Math.PI / 8) * 0.305);
+            bolts.push(b2);
+          }
+          return mergeGeometriesSimple(bolts);
+        })();
+
+        // 2. Long poteau cylindrique noir légèrement effilé (hauteur unitaire 1.0 m)
+        const q2PoleGeo = new THREE.CylinderGeometry(0.076, 0.098, 1.0, 12);
+        { const puv = q2PoleGeo.attributes.uv; if (puv) { for (let i = 0; i < puv.count; i++) puv.setY(i, puv.getY(i) * 0.55); } }
+
+        // Raccord métallique intermédiaire du poteau
+        const q2CollarGeo = (() => {
+          const cPts = [
+            new THREE.Vector2(0.080, -0.08),
+            new THREE.Vector2(0.112, -0.06),
+            new THREE.Vector2(0.116, -0.02),
+            new THREE.Vector2(0.104, 0.00),
+            new THREE.Vector2(0.114, 0.03),
+            new THREE.Vector2(0.108, 0.07),
+            new THREE.Vector2(0.078, 0.09)
+          ];
+          const geo = new THREE.LatheGeometry(cPts, 14);
+          const cuv = geo.attributes.uv;
+          if (cuv) { for (let i = 0; i < cuv.count; i++) cuv.setY(i, cuv.getY(i) * 0.15); }
+          return geo;
+        })();
+
+        // 3 & 4. Bras supérieur fortement courbé en crochet + lanterne suspendue avec large abat-jour circulaire
+        const q2LanternZ = 1.28;
+        const q2HeadMetalGeo = (() => {
+          const parts = [];
+
+          // Raccord de jonction entre le haut du poteau et le bras courbé
+          const neckPts = [
+            new THREE.Vector2(0.00, -0.06),
+            new THREE.Vector2(0.108, -0.06),
+            new THREE.Vector2(0.118, -0.02),
+            new THREE.Vector2(0.094, 0.03),
+            new THREE.Vector2(0.105, 0.07),
+            new THREE.Vector2(0.065, 0.12),
+            new THREE.Vector2(0.00, 0.12)
+          ];
+          parts.push(new THREE.LatheGeometry(neckPts, 14));
+
+          // Bras principal en crosse / crochet vers la chaussée (+Z)
+          const armCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.02, 0.00),
+            new THREE.Vector3(0, 0.48, 0.04),
+            new THREE.Vector3(0, 0.88, 0.24),
+            new THREE.Vector3(0, 1.05, 0.62),
+            new THREE.Vector3(0, 0.96, 1.02),
+            new THREE.Vector3(0, 0.76, 1.24),
+            new THREE.Vector3(0, 0.56, q2LanternZ)
+          ]);
+          parts.push(new THREE.TubeGeometry(armCurve, 18, 0.048, 8, false));
+
+          // Volute / contrefiche décorative de renfort sous la courbe (reliée proprement aux deux extrémités)
+          const braceCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.12, 0.02),
+            new THREE.Vector3(0, 0.44, 0.22),
+            new THREE.Vector3(0, 0.74, 0.42),
+            new THREE.Vector3(0, 1.03, 0.58)
+          ]);
+          parts.push(new THREE.TubeGeometry(braceCurve, 10, 0.020, 6, false));
+
+          // Suspension et grand abat-jour métallique circulaire (coque supérieure fermée au-dessus du réflecteur)
+          const shadePts = [
+            new THREE.Vector2(0.00, 0.57),
+            new THREE.Vector2(0.068, 0.57),
+            new THREE.Vector2(0.082, 0.52),
+            new THREE.Vector2(0.058, 0.47),
+            new THREE.Vector2(0.072, 0.42),
+            new THREE.Vector2(0.17, 0.36),
+            new THREE.Vector2(0.38, 0.30),
+            new THREE.Vector2(0.64, 0.23),
+            new THREE.Vector2(0.66, 0.205),
+            new THREE.Vector2(0.63, 0.185),
+            new THREE.Vector2(0.54, 0.195),
+            new THREE.Vector2(0.00, 0.255)
+          ];
+          const shadeGeo = new THREE.LatheGeometry(shadePts, 18);
+          shadeGeo.translate(0, 0, q2LanternZ);
+          parts.push(shadeGeo);
+
+          // 4 montants fins galbés autour du diffuseur
+          for (let i = 0; i < 4; i++) {
+            const ang = i * (Math.PI / 2) + Math.PI / 4;
+            const dx = Math.cos(ang), dz = Math.sin(ang);
+            const ribCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(dx * 0.35, 0.22, q2LanternZ + dz * 0.35),
+              new THREE.Vector3(dx * 0.35, 0.02, q2LanternZ + dz * 0.35),
+              new THREE.Vector3(dx * 0.24, -0.18, q2LanternZ + dz * 0.24),
+              new THREE.Vector3(dx * 0.12, -0.27, q2LanternZ + dz * 0.12)
+            ]);
+            parts.push(new THREE.TubeGeometry(ribCurve, 6, 0.013, 5, false));
+          }
+
+          // Culot inférieur et fleuron sous la lanterne
+          const bottomPts = [
+            new THREE.Vector2(0.00, -0.23),
+            new THREE.Vector2(0.145, -0.23),
+            new THREE.Vector2(0.155, -0.255),
+            new THREE.Vector2(0.12, -0.285),
+            new THREE.Vector2(0.065, -0.32),
+            new THREE.Vector2(0.042, -0.35),
+            new THREE.Vector2(0.022, -0.38),
+            new THREE.Vector2(0.00, -0.385)
+          ];
+          const bottomGeo = new THREE.LatheGeometry(bottomPts, 14);
+          bottomGeo.translate(0, 0, q2LanternZ);
+          parts.push(bottomGeo);
+
+          const mergedHead = mergeGeometriesSimple(parts);
+          const huv = mergedHead.attributes.uv;
+          if (huv) { for (let i = 0; i < huv.count; i++) huv.setY(i, huv.getY(i) * 0.25); }
+          return mergedHead;
+        })();
+
+        // Réflecteur interne sous l'abat-jour (strictement sous le plafond intérieur de la coque)
+        const q2ReflectorGeo = (() => {
+          const refPts = [
+            new THREE.Vector2(0.04, 0.235),
+            new THREE.Vector2(0.22, 0.215),
+            new THREE.Vector2(0.42, 0.195),
+            new THREE.Vector2(0.50, 0.188)
+          ];
+          const geo = new THREE.LatheGeometry(refPts, 14);
+          geo.translate(0, 0, q2LanternZ);
+          return geo;
+        })();
+
+        // 5. Diffuseur en verre transparent légèrement ambré
+        const q2GlassGeo = (() => {
+          const gPts = [
+            new THREE.Vector2(0.29, 0.215),
+            new THREE.Vector2(0.325, 0.09),
+            new THREE.Vector2(0.30, -0.05),
+            new THREE.Vector2(0.22, -0.18),
+            new THREE.Vector2(0.135, -0.24)
+          ];
+          const geo = new THREE.LatheGeometry(gPts, 14);
+          geo.translate(0, 0, q2LanternZ);
+          return geo;
+        })();
+
+        // 6. Ampoule visible au centre (sans source lumineuse supplémentaire)
+        const q2BulbGeo = (() => {
+          const bPts = [
+            new THREE.Vector2(0.00, 0.22),
+            new THREE.Vector2(0.036, 0.22),
+            new THREE.Vector2(0.036, 0.15),
+            new THREE.Vector2(0.068, 0.08),
+            new THREE.Vector2(0.074, 0.00),
+            new THREE.Vector2(0.054, -0.07),
+            new THREE.Vector2(0.022, -0.095),
+            new THREE.Vector2(0.00, -0.10)
+          ];
+          const geo = new THREE.LatheGeometry(bPts, 12);
+          geo.translate(0, 0, q2LanternZ);
+          return geo;
+        })();
+
+        const dummy = new THREE.Object3D();
+        const cnt = q2Slots.length;
+        const q2BaseI = new THREE.InstancedMesh(q2BaseGeo, q2MetalMat, cnt);
+        const q2BoltI = new THREE.InstancedMesh(q2BoltsGeo, q2BoltMat, cnt);
+        const q2PoleI = new THREE.InstancedMesh(q2PoleGeo, q2MetalMat, cnt);
+        const q2CollarI = new THREE.InstancedMesh(q2CollarGeo, q2MetalMat, cnt);
+        const q2HeadI = new THREE.InstancedMesh(q2HeadMetalGeo, q2MetalMat, cnt);
+        const q2ReflI = new THREE.InstancedMesh(q2ReflectorGeo, q2ReflectorMat, cnt);
+        const q2BulbI = new THREE.InstancedMesh(q2BulbGeo, q2BulbMat, cnt);
+        const q2GlassI = new THREE.InstancedMesh(q2GlassGeo, q2GlassMat, cnt);
+
+        q2Slots.forEach((s, idx) => {
+          const sc = s.scale.x;
+          const totalH = s.height * 1.10;
+          const baseTopH = 1.58 * sc;
+          const armRiseH = 1.05 * sc;
+          const armBaseY = totalH - armRiseH;
+          const poleLen = Math.max(1.5, armBaseY - baseTopH);
+
+          dummy.position.set(s.x, s.y, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          q2BaseI.setMatrixAt(idx, dummy.matrix);
+          q2BoltI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + baseTopH + poleLen * 0.5 - 0.02 * sc, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, poleLen + 0.06 * sc, sc);
+          dummy.updateMatrix();
+          q2PoleI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + baseTopH + poleLen * 0.42, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          q2CollarI.setMatrixAt(idx, dummy.matrix);
+
+          dummy.position.set(s.x, s.y + armBaseY, s.z);
+          dummy.rotation.set(0, s.rotY, 0);
+          dummy.scale.set(sc, sc, sc);
+          dummy.updateMatrix();
+          q2HeadI.setMatrixAt(idx, dummy.matrix);
+          q2ReflI.setMatrixAt(idx, dummy.matrix);
+          q2BulbI.setMatrixAt(idx, dummy.matrix);
+          q2GlassI.setMatrixAt(idx, dummy.matrix);
+        });
+
+        var _pendingSyncQ2MetalMat = (poleMat) => {
+          if (!poleMat) return;
+          if (poleMat.map) q2MetalMat.map = poleMat.map;
+          if (poleMat.roughnessMap) q2MetalMat.roughnessMap = poleMat.roughnessMap;
+          if (poleMat.normalMap) {
+            q2MetalMat.normalMap = poleMat.normalMap;
+            q2MetalMat.normalScale.set(0.42, 0.42);
+          }
+          if (poleMat.metalnessMap) q2MetalMat.metalnessMap = poleMat.metalnessMap;
+          q2MetalMat.color.setHex(0xffffff);
+          q2MetalMat.roughness = 0.88;
+          q2MetalMat.metalness = 0.85;
+          q2MetalMat.envMapIntensity = 0.35;
+          q2MetalMat.userData.baseEnv = 0.35;
+          q2MetalMat.userData.baseRough = q2MetalMat.roughness;
+          if (!q2MetalMat.userData.baseColor) q2MetalMat.userData.baseColor = q2MetalMat.color.clone(); else q2MetalMat.userData.baseColor.copy(q2MetalMat.color);
+          q2MetalMat.needsUpdate = true;
+        };
+
+        q2GlassI.renderOrder = 12;
+        [q2BaseI, q2BoltI, q2PoleI, q2CollarI, q2HeadI, q2ReflI, q2BulbI, q2GlassI].forEach(inst => {
+          inst.instanceMatrix.needsUpdate = true;
+          inst.matrixAutoUpdate = false;
+          inst.updateMatrix();
+          inst.frustumCulled = false;
+          streetlightsGroup.add(inst);
+          q2InstancedMeshes.push(inst);
+        });
       }
 
       const gltfLoader = (typeof THREE.GLTFLoader === 'function') ? new THREE.GLTFLoader() : null;
@@ -4363,6 +5348,9 @@ varying vec3 vSwWorldPos;
         streetlightsGroup.add(customGroup);
         if (poleInst) poleInst.visible = false;
         if (headInst) headInst.visible = false;
+        q1InstancedMeshes.forEach(inst => { inst.visible = false; });
+        q2InstancedMeshes.forEach(inst => { inst.visible = false; });
+        q3InstancedMeshes.forEach(inst => { inst.visible = false; });
       }
 
       return {
@@ -4394,6 +5382,10 @@ varying vec3 vSwWorldPos;
             return map;
           });
         },
+        materials: slMaterials,
+        _syncQ1MetalMat(poleQ1Mat) { if (typeof _pendingSyncQ1MetalMat === 'function') _pendingSyncQ1MetalMat(poleQ1Mat); },
+        _syncQ2MetalMat(poleMat) { if (typeof _pendingSyncQ2MetalMat === 'function') _pendingSyncQ2MetalMat(poleMat); },
+        _syncQ3MetalMat(poleQ3Mat) { if (typeof _pendingSyncQ3MetalMat === 'function') _pendingSyncQ3MetalMat(poleQ3Mat); },
         restorePlaceholders() {
           if (customGroup) {
             streetlightsGroup.remove(customGroup);
@@ -4401,6 +5393,9 @@ varying vec3 vSwWorldPos;
           }
           if (poleInst) poleInst.visible = true;
           if (headInst) headInst.visible = true;
+          q1InstancedMeshes.forEach(inst => { inst.visible = true; });
+          q2InstancedMeshes.forEach(inst => { inst.visible = true; });
+          q3InstancedMeshes.forEach(inst => { inst.visible = true; });
         }
       };
     })();
@@ -4934,8 +5929,60 @@ varying vec3 vSwWorldPos;
         pedButtonBody: new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.50, metalness: 0.30 }),
         pedButtonCap: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.30, metalness: 0.80 }),
 
-        // Lentille lumineuse 3D partagée (teintée par instanceColor pour R/J/V, rendu vif sans écrasement toneMapping)
-        vehicleLens: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+        // Lentille lumineuse 3D réaliste (matrice LED + anneaux Fresnel en CanvasTexture, teintée par instanceColor, coût GPU nul)
+        vehicleLens: (() => {
+          const w = 128, h = 128;
+          const lc = document.createElement('canvas');
+          lc.width = w; lc.height = h;
+          const ctx = lc.getContext('2d');
+          const img = ctx.createImageData(w, h);
+          const d = img.data;
+          // Pour SphereGeometry (theta 0..0.55*PI, v=1 au pôle centre -> v=0.45 au bord), on mappe v_sphere -> rayon normalisé
+          for (let py = 0; py < h; py++) {
+            const v = 1.0 - py / (h - 1);
+            const rNorm = Math.max(0, Math.min(1.15, (1.0 - v) / 0.55));
+            const theta = rNorm * Math.PI * 0.55;
+            const sinT = Math.sin(theta);
+            for (let px = 0; px < w; px++) {
+              const u = px / (w - 1);
+              const phi = u * Math.PI * 2.0;
+              // Coordonnées planaires sur la face de la lentille pour grille LED régulière
+              const lx = Math.cos(phi) * sinT;
+              const ly = Math.sin(phi) * sinT;
+              const gx = lx * 9.5;
+              const gy = ly * 9.5 + (Math.round(lx * 9.5) % 2) * 0.5;
+              const fx = gx - Math.floor(gx) - 0.5;
+              const fy = gy - Math.floor(gy) - 0.5;
+              const ledDist = Math.hypot(fx, fy);
+              const ledDot = Math.max(0, 1.0 - ledDist * 2.4);
+              const ledGlow = 0.62 + 0.38 * (ledDot * ledDot);
+
+              // Anneaux concentriques de lentille Fresnel + assombrissement du bord (joint noir)
+              const fresnelRing = 0.90 + 0.10 * Math.cos(rNorm * Math.PI * 16.0);
+              const coreFalloff = Math.max(0.28, 1.0 - Math.pow(Math.min(1.0, rNorm), 2.1) * 0.62);
+              const rimMask = rNorm > 0.90 ? Math.max(0.18, 1.0 - (rNorm - 0.90) * 8.0) : 1.0;
+
+              // Reflet vitré discret en haut-gauche
+              const specX = lx + 0.28, specY = ly - 0.32;
+              const glassSpec = Math.exp(-(specX * specX + specY * specY) * 18.0) * 0.22;
+
+              const val = Math.min(1.0, coreFalloff * fresnelRing * ledGlow * rimMask + glassSpec);
+              const cByte = Math.round(val * 255);
+              const idx = (py * w + px) * 4;
+              d[idx] = cByte;
+              d[idx + 1] = cByte;
+              d[idx + 2] = cByte;
+              d[idx + 3] = 255;
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+          const ltex = new THREE.CanvasTexture(lc);
+          ltex.wrapS = THREE.RepeatWrapping;
+          ltex.wrapT = THREE.ClampToEdgeWrapping;
+          ltex.encoding = THREE.sRGBEncoding;
+          ltex.needsUpdate = true;
+          return new THREE.MeshBasicMaterial({ map: ltex, color: 0xffffff, toneMapped: false });
+        })(),
         vehicleGlow: (() => {
           const gc = document.createElement('canvas');
           gc.width = 64; gc.height = 64;
@@ -4966,10 +6013,14 @@ varying vec3 vSwWorldPos;
       function applyTextureToMat(mat, url, options = {}) {
         return new Promise((resolve, reject) => {
           texLoader.load(url, tex => {
-            if (options.isColor !== false && THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+            if (options.isColor !== false) {
+              if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+              if (THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+            }
             if (options.repeat) tex.repeat.set(options.repeat.x || 1, options.repeat.y || 1);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
+            tex.anisotropy = isMobileDevice ? 1 : 2;
             tex.needsUpdate = true;
             const slot = options.slot || 'map';
             if (mat[slot] && typeof mat[slot].dispose === 'function') mat[slot].dispose();
@@ -4980,6 +6031,120 @@ varying vec3 vSwWorldPos;
           }, undefined, reject);
         });
       }
+
+      // Chargement PBR partagé et mis en cache sur R2 pour feux tricolores & piétons (optimisé VRAM iPhone Safari)
+      (function applyR2SignalTextures() {
+        const R2_BASE = 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev';
+        const texCache = new Map();
+        const aniso = isMobileDevice ? 1 : 2;
+
+        function getTex(url, isColor, repX, repY) {
+          const key = url + '|' + repX + 'x' + repY + '|' + (isColor ? 'c' : 'd');
+          if (texCache.has(key)) return texCache.get(key);
+          const p = new Promise(resolve => {
+            texLoader.load(url, tex => {
+              if (isColor) {
+                if (THREE.sRGBEncoding !== undefined) tex.encoding = THREE.sRGBEncoding;
+                if (THREE.SRGBColorSpace !== undefined) tex.colorSpace = THREE.SRGBColorSpace;
+              } else {
+                if (THREE.LinearEncoding !== undefined) tex.encoding = THREE.LinearEncoding;
+              }
+              tex.wrapS = THREE.RepeatWrapping;
+              tex.wrapT = THREE.RepeatWrapping;
+              tex.repeat.set(repX, repY);
+              tex.anisotropy = aniso;
+              tex.generateMipmaps = true;
+              tex.minFilter = THREE.LinearMipmapLinearFilter;
+              tex.needsUpdate = true;
+              resolve(tex);
+            }, undefined, () => resolve(null));
+          });
+          texCache.set(key, p);
+          return p;
+        }
+
+        function bindPBR(mat, urls, opts) {
+          if (!mat) return;
+          const rx = opts.repX || 1;
+          const ry = opts.repY || 1;
+          const tasks = [
+            getTex(urls.color, true, rx, ry),
+            getTex(urls.roughness, false, rx, ry),
+            getTex(urls.normal, false, rx, ry),
+            urls.metalness ? getTex(urls.metalness, false, rx, ry) : Promise.resolve(null)
+          ];
+          Promise.all(tasks).then(([mapTex, roughTex, normTex, metalTex]) => {
+            if (mapTex) {
+              mat.map = mapTex;
+              if (opts.color !== undefined) mat.color.setHex(opts.color);
+            }
+            if (roughTex) {
+              mat.roughnessMap = roughTex;
+              mat.roughness = opts.roughness !== undefined ? opts.roughness : 1.0;
+            }
+            if (normTex) {
+              mat.bumpMap = null;
+              mat.normalMap = normTex;
+              mat.normalScale.set(opts.normScale || 0.75, opts.normScale || 0.75);
+            }
+            if (metalTex) {
+              mat.metalnessMap = metalTex;
+              mat.metalness = opts.metalness !== undefined ? opts.metalness : 0.85;
+            } else if (opts.metalness !== undefined) {
+              mat.metalness = opts.metalness;
+            }
+            mat.needsUpdate = true;
+            if (mat === mats.pole_Q3 && window.STREETLIGHT_MANAGER && window.STREETLIGHT_MANAGER._syncQ3MetalMat) {
+              window.STREETLIGHT_MANAGER._syncQ3MetalMat(mat);
+            }
+            if (mat === mats.pole_Q1 && window.STREETLIGHT_MANAGER) {
+              if (window.STREETLIGHT_MANAGER._syncQ1MetalMat) window.STREETLIGHT_MANAGER._syncQ1MetalMat(mat);
+              if (window.STREETLIGHT_MANAGER._syncQ2MetalMat) window.STREETLIGHT_MANAGER._syncQ2MetalMat(mat);
+            }
+          });
+        }
+
+        const PACKS = {
+          metal005: {
+            color:     R2_BASE + '/Metal005_1K-JPG/Metal005_1K-JPG_Color.jpg',
+            metalness: R2_BASE + '/Metal005_1K-JPG/Metal005_1K-JPG_Metalness.jpg',
+            normal:    R2_BASE + '/Metal005_1K-JPG/Metal005_1K-JPG_NormalGL.jpg',
+            roughness: R2_BASE + '/Metal005_1K-JPG/Metal005_1K-JPG_Roughness.jpg'
+          },
+          metalCorroded: {
+            color:     R2_BASE + '/MetalCorrodedHeavy001/MetalCorrodedHeavy001_COL_1K_METALNESS.jpg',
+            metalness: R2_BASE + '/MetalCorrodedHeavy001/MetalCorrodedHeavy001_METALNESS_1K_METALNESS.jpg',
+            normal:    R2_BASE + '/MetalCorrodedHeavy001/MetalCorrodedHeavy001_NRM_1K_METALNESS.jpg',
+            roughness: R2_BASE + '/MetalCorrodedHeavy001/MetalCorrodedHeavy001_ROUGHNESS_1K_METALNESS.jpg'
+          },
+          metal046B: {
+            color:     R2_BASE + '/Metal046B_1K-JPG/Metal046B_1K-JPG_Color.jpg',
+            metalness: R2_BASE + '/Metal046B_1K-JPG/Metal046B_1K-JPG_Metalness.jpg',
+            normal:    R2_BASE + '/Metal046B_1K-JPG/Metal046B_1K-JPG_NormalGL.jpg',
+            roughness: R2_BASE + '/Metal046B_1K-JPG/Metal046B_1K-JPG_Roughness.jpg'
+          },
+          poliigonMatte: {
+            color:     R2_BASE + '/Poliigon_MetalPaintedMatte_7037/Poliigon_MetalPaintedMatte_7037_BaseColor.jpg',
+            normal:    R2_BASE + '/Poliigon_MetalPaintedMatte_7037/Poliigon_MetalPaintedMatte_7037_Normal.png',
+            roughness: R2_BASE + '/Poliigon_MetalPaintedMatte_7037/Poliigon_MetalPaintedMatte_7037_Roughness.jpg'
+          }
+        };
+
+        // Q1 : Acier moderne (Metal046B) sur poteaux (repY=8 pour 5-6m) + Peinture noire mate (Poliigon) sur boîtiers, visières & piétons
+        bindPBR(mats.pole_Q1,    PACKS.metal046B,     { color: 0xd8e0ea, roughness: 0.92, metalness: 0.90, normScale: 0.42, repX: 1, repY: 8 });
+        bindPBR(mats.housing_Q1, PACKS.poliigonMatte, { color: 0xffffff, roughness: 0.92, metalness: 0.08, normScale: 0.45, repX: 1, repY: 1 });
+        bindPBR(mats.visor,      PACKS.poliigonMatte, { color: 0xffffff, roughness: 0.95, metalness: 0.06, normScale: 0.40, repX: 1, repY: 1 });
+        bindPBR(mats.pedHousing, PACKS.poliigonMatte, { color: 0xffffff, roughness: 0.92, metalness: 0.08, normScale: 0.45, repX: 1, repY: 1 });
+
+        // Q2 : Acier galvanisé (Metal005) sans étirement sur poteaux & boîtiers jaune-ambre
+        bindPBR(mats.pole_Q2,    PACKS.metal005, { color: 0xe2e8f0, roughness: 0.88, metalness: 0.88, normScale: 0.45, repX: 1, repY: 8 });
+        bindPBR(mats.housing_Q2,    PACKS.metal005, { color: 0xf59e0b, roughness: 0.86, metalness: 0.48, normScale: 0.40, repX: 1, repY: 1 });
+        bindPBR(mats.pedButtonBody, PACKS.metal005, { color: 0xf59e0b, roughness: 0.86, metalness: 0.45, normScale: 0.40, repX: 1, repY: 1 });
+
+        // Q3 : Métal corrodé/rouillé (MetalCorrodedHeavy001) sur poteaux & boîtiers vert/verre sale
+        bindPBR(mats.pole_Q3,    PACKS.metalCorroded, { color: 0xffffff, roughness: 0.72, metalness: 0.88, normScale: 1.25, repX: 1, repY: 8 });
+        bindPBR(mats.housing_Q3, PACKS.metalCorroded, { color: 0x5f7052, roughness: 0.65, metalness: 0.28, normScale: 0.45, repX: 1, repY: 1 });
+      })();
 
       return {
         materials: mats,
@@ -5198,6 +6363,34 @@ varying vec3 vSwWorldPos;
         return out;
       }
 
+      // Projection UV triplanaire/boîte à l'initialisation (coût 0 en jeu, zéro étirement sur ExtrudeGeometry/Lathe/Torus)
+      function applyBoxProjectionUVs(rawGeo, uvScale) {
+        const geo = rawGeo.index ? rawGeo.toNonIndexed() : rawGeo;
+        if (!geo.attributes.normal) geo.computeVertexNormals();
+        const pos = geo.attributes.position.array;
+        const norm = geo.attributes.normal.array;
+        const count = geo.attributes.position.count;
+        const uvs = new Float32Array(count * 2);
+        const s = uvScale || 2.0;
+        for (let i = 0; i < count; i++) {
+          const p3 = i * 3;
+          const x = pos[p3], y = pos[p3 + 1], z = pos[p3 + 2];
+          const nx = Math.abs(norm[p3]), ny = Math.abs(norm[p3 + 1]), nz = Math.abs(norm[p3 + 2]);
+          let u, v;
+          if (ny >= nx && ny >= nz) {
+            u = x * s; v = z * s;
+          } else if (nx >= ny && nx >= nz) {
+            u = z * s; v = y * s;
+          } else {
+            u = x * s; v = y * s;
+          }
+          uvs[i * 2] = u;
+          uvs[i * 2 + 1] = v;
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+        return geo;
+      }
+
 
     // 3E-3. GESTIONNAIRE INDÉPENDANT DES FEUX AUTOMOBILES (VEHICLE_TRAFFIC_LIGHT_MANAGER)
     const VEHICLE_TRAFFIC_LIGHT_MANAGER = (() => {
@@ -5261,7 +6454,10 @@ varying vec3 vSwWorldPos;
           b.translate(Math.cos(ang) * 0.22, 0.075, Math.sin(ang) * 0.22);
           return b;
         });
-        return mergeGeometriesSimple([skirt, ...bolts]);
+        const bGeo = applyBoxProjectionUVs(mergeGeometriesSimple([skirt, ...bolts]), 2.0);
+        const buv = bGeo.attributes.uv;
+        if (buv) { for (let i = 0; i < buv.count; i++) buv.setY(i, buv.getY(i) * 0.125); }
+        return bGeo;
       })();
 
       const poleGeo = new THREE.CylinderGeometry(0.082, 0.112, 1.0, 10);
@@ -5275,7 +6471,10 @@ varying vec3 vSwWorldPos;
         flange.translate(-0.08, 0, 0);
         const cap = new THREE.CylinderGeometry(0.105, 0.105, 0.06, 10);
         cap.translate(0, 0.11, 0);
-        return mergeGeometriesSimple([ring, flange, cap]);
+        const cGeo = applyBoxProjectionUVs(mergeGeometriesSimple([ring, flange, cap]), 2.2);
+        const cuv = cGeo.attributes.uv;
+        if (cuv) { for (let i = 0; i < cuv.count; i++) cuv.setY(i, cuv.getY(i) * 0.125); }
+        return cGeo;
       })();
 
       // Hauban supérieur incliné pour potences d'avenues
@@ -5314,7 +6513,7 @@ varying vec3 vSwWorldPos;
           bezel.translate(0, cy, 0.135);
           parts.push(bezel);
         });
-        return mergeGeometriesSimple(parts);
+        return applyBoxProjectionUVs(mergeGeometriesSimple(parts), 2.2);
       })();
 
       // Casquette tunnel profonde américaine (240° autour de la lentille, inclinée vers le bas)
@@ -5323,7 +6522,7 @@ varying vec3 vSwWorldPos;
         hood.rotateZ(Math.PI / 2);
         hood.rotateY(Math.PI / 2);
         hood.rotateX(0.14); // Légèrement inclinée vers le bas pour bloquer le soleil
-        return hood;
+        return applyBoxProjectionUVs(hood, 2.4);
       })();
 
       // Dôme 3D proéminent ("la boule") + halo lumineux actif
@@ -5571,7 +6770,7 @@ varying vec3 vSwWorldPos;
         const arm = new THREE.BoxGeometry(0.07, 0.06, 0.24);
         const clamp = new THREE.CylinderGeometry(0.112, 0.112, 0.10, 10);
         clamp.translate(0, 0, -0.14);
-        return mergeGeometriesSimple([arm, clamp]);
+        return applyBoxProjectionUVs(mergeGeometriesSimple([arm, clamp]), 2.2);
       })();
       const pedHousingGeo = (() => {
         const body = new THREE.BoxGeometry(0.50, 0.32, 0.20);
@@ -5583,7 +6782,7 @@ varying vec3 vSwWorldPos;
         hoodRight.translate(0.248, 0, 0.135);
         const hoodMid = new THREE.BoxGeometry(0.022, 0.30, 0.10);
         hoodMid.translate(0, 0, 0.13);
-        return mergeGeometriesSimple([body, hoodTop, hoodLeft, hoodRight, hoodMid]);
+        return applyBoxProjectionUVs(mergeGeometriesSimple([body, hoodTop, hoodLeft, hoodRight, hoodMid]), 2.2);
       })();
       const screenGeo     = new THREE.PlaneGeometry(0.20, 0.23);
       const btnBodyGeo = (() => {
@@ -5591,13 +6790,20 @@ varying vec3 vSwWorldPos;
         const cup = new THREE.CylinderGeometry(0.045, 0.052, 0.045, 8);
         cup.rotateX(Math.PI / 2);
         cup.translate(0, -0.02, 0.03);
-        return mergeGeometriesSimple([plate, cup]);
+        return applyBoxProjectionUVs(mergeGeometriesSimple([plate, cup]), 3.0);
       })();
       const btnCapGeo     = new THREE.CylinderGeometry(0.025, 0.025, 0.03, 8);
       btnCapGeo.rotateX(Math.PI / 2);
 
       const bracketInst    = new THREE.InstancedMesh(bracketGeo, mats.visor, n);
-      const pedHousingInst = new THREE.InstancedMesh(pedHousingGeo, mats.pedHousing, n);
+      const pedSlotsByDist = { Q1: [], Q2: [], Q3: [] };
+      slots.forEach((s, i) => { (pedSlotsByDist[s.districtId] || pedSlotsByDist.Q1).push(i); });
+      const pedHousingInstByDist = {
+        Q1: pedSlotsByDist.Q1.length ? new THREE.InstancedMesh(pedHousingGeo, mats.housing_Q1, pedSlotsByDist.Q1.length) : null,
+        Q2: pedSlotsByDist.Q2.length ? new THREE.InstancedMesh(pedHousingGeo, mats.housing_Q2, pedSlotsByDist.Q2.length) : null,
+        Q3: pedSlotsByDist.Q3.length ? new THREE.InstancedMesh(pedHousingGeo, mats.housing_Q3, pedSlotsByDist.Q3.length) : null
+      };
+      const pedDistCursor = { Q1: 0, Q2: 0, Q3: 0 };
       const walkScreenInst = new THREE.InstancedMesh(screenGeo, mats.pedScreenWalk, n);
       const dontScreenInst = new THREE.InstancedMesh(screenGeo, mats.pedScreenDontWalk, n);
       const btnBodyInst    = new THREE.InstancedMesh(btnBodyGeo, mats.pedButtonBody, n);
@@ -5627,7 +6833,10 @@ varying vec3 vSwWorldPos;
         dummy.position.set(bx, s.y, bz);
         dummy.rotation.set(0, s.rotY, 0);
         dummy.updateMatrix();
-        pedHousingInst.setMatrixAt(i, dummy.matrix);
+        const dKey = pedHousingInstByDist[s.districtId] ? s.districtId : 'Q1';
+        if (pedHousingInstByDist[dKey]) {
+          pedHousingInstByDist[dKey].setMatrixAt(pedDistCursor[dKey]++, dummy.matrix);
+        }
 
         // Écran dédié WALK (gauche)
         tmpVec.set(-0.115, 0, 0.105).applyAxisAngle(yAxis, s.rotY);
@@ -5660,7 +6869,7 @@ varying vec3 vSwWorldPos;
         dontScreenInst.setColorAt(i, COL_DONT_ON);
       });
 
-      [bracketInst, pedHousingInst, walkScreenInst, dontScreenInst, btnBodyInst, btnCapInst].forEach(inst => {
+      [bracketInst, pedHousingInstByDist.Q1, pedHousingInstByDist.Q2, pedHousingInstByDist.Q3, walkScreenInst, dontScreenInst, btnBodyInst, btnCapInst].filter(Boolean).forEach(inst => {
         inst.instanceMatrix.needsUpdate = true;
         inst.matrixAutoUpdate = false;
         inst.updateMatrix();
@@ -6097,9 +7306,14 @@ varying vec3 vSwWorldPos;
         uMix: { value: 0.0 },
         uHasTex: { value: 0.0 },
         uFallbackColor: { value: new THREE.Color(0x87ceeb) },
+        uFogColor: { value: new THREE.Color(0x6f7c78) },
         uRainOvercast: { value: 0.0 },
+        uHeavyRain: { value: 0.0 },
         uStormTex: { value: null },
-        uHasStormTex: { value: 0.0 }
+        uHasStormTex: { value: 0.0 },
+        uLightningIntensity: { value: 0.0 },
+        uLightningCenter: { value: new THREE.Vector2(0.25, 0.54) },
+        uLightningSpread: { value: 1.0 }
       };
       const skyBoxMesh = new THREE.Mesh(
         new THREE.SphereGeometry(200, 48, 32),
@@ -6122,9 +7336,14 @@ varying vec3 vSwWorldPos;
             uniform float uMix;
             uniform float uHasTex;
             uniform vec3 uFallbackColor;
+            uniform vec3 uFogColor;
             uniform float uRainOvercast;
+            uniform float uHeavyRain;
             uniform sampler2D uStormTex;
             uniform float uHasStormTex;
+            uniform float uLightningIntensity;
+            uniform vec2 uLightningCenter;
+            uniform float uLightningSpread;
             varying vec2 vSkyUv;
             void main() {
               vec3 skyCol = uFallbackColor;
@@ -6134,14 +7353,45 @@ varying vec3 vSwWorldPos;
                 skyCol = mix(cA, cB, uMix);
               }
               vec3 stormCol;
+              float cloudTrans = 0.55;
               if (uHasStormTex >= 0.5) {
                 vec3 sTex = texture2D(uStormTex, vSkyUv).rgb;
-                // Renforce légèrement le contraste des nuages orageux pour un ciel nuageux bien lisible
-                stormCol = clamp((sTex - 0.5) * 1.18 + 0.44, 0.0, 1.0);
+                float cloudLuma = dot(sTex, vec3(0.299, 0.587, 0.114));
+                cloudTrans = mix(0.16, 1.0, smoothstep(0.14, 0.72, cloudLuma));
+                // Préserve les nuages et le contraste de l'HDRI en le teintant gris-vert ardoise
+                vec3 graded = clamp((sTex - 0.5) * 1.15 + 0.48, 0.0, 1.0) * vec3(0.84, 0.94, 0.90);
+                stormCol = mix(graded, graded * 0.78 + uFogColor * 0.22, 0.35) * (1.0 - uHeavyRain * 0.22);
               } else {
                 float skyLuma = dot(skyCol, vec3(0.299, 0.587, 0.114));
-                stormCol = vec3(skyLuma * 0.54 + 0.08, skyLuma * 0.56 + 0.09, skyLuma * 0.60 + 0.11);
+                stormCol = vec3(skyLuma * 0.52 + 0.12, skyLuma * 0.57 + 0.14, skyLuma * 0.55 + 0.13);
               }
+              // Raccord doux uniquement sur la bande basse de l'horizon pour garder les nuages visibles
+              float horizonBlend = 1.0 - smoothstep(0.485, 0.545, vSkyUv.y);
+              stormCol = mix(stormCol, uFogColor, horizonBlend * 0.85);
+
+              // Illumination orageuse lointaine (intranuageuse, sans éclair visible, fondue au brouillard d'horizon)
+              if (uLightningIntensity > 0.001) {
+                float dx = abs(vSkyUv.x - uLightningCenter.x);
+                dx = min(dx, 1.0 - dx);
+                float dy = vSkyUv.y - uLightningCenter.y;
+                float sp = max(0.65, uLightningSpread);
+                float sxCore = 0.055 * sp;
+                float syCore = 0.028 * sp;
+                float sxWide = 0.18 * sp;
+                float syWide = 0.085 * sp;
+                float coreGlow = exp(-(dx * dx) / (2.0 * sxCore * sxCore) - (dy * dy) / (2.0 * syCore * syCore));
+                float wideGlow = exp(-(dx * dx) / (2.0 * sxWide * sxWide) - (dy * dy) / (2.0 * syWide * syWide));
+                float aboveHorizon = smoothstep(0.478, 0.512, vSkyUv.y);
+                float zenithFade = 1.0 - smoothstep(0.64, 0.88, vSkyUv.y);
+                float cloudScatter = coreGlow * (0.45 + 0.55 * cloudTrans) + wideGlow * 0.42 * cloudTrans;
+                float lightAmt = cloudScatter * aboveHorizon * zenithFade * uLightningIntensity;
+                vec3 coreTint = vec3(0.84, 0.82, 0.98);
+                vec3 outerTint = vec3(0.56, 0.58, 0.78);
+                vec3 glowCol = mix(outerTint, coreTint, clamp(coreGlow * 1.15, 0.0, 1.0));
+                vec3 fogGlow = mix(glowCol, uFogColor * 1.25 + outerTint * 0.35, horizonBlend * 0.65);
+                stormCol += fogGlow * lightAmt * (1.0 - stormCol * 0.42);
+              }
+
               gl_FragColor = vec4(mix(skyCol, stormCol, uRainOvercast), 1.0);
             }
           `
@@ -6158,8 +7408,8 @@ varying vec3 vSwWorldPos;
         try {
           const img = exrTex && exrTex.image;
           if (!img || !img.data || !img.width || !img.height) return null;
-          const outW = isMobileDevice ? 1024 : 2048;
-          const outH = isMobileDevice ? 512 : 1024;
+          const outW = isMobileDevice ? 512 : 1024;
+          const outH = isMobileDevice ? 256 : 512;
           const c = document.createElement('canvas');
           c.width = outW;
           c.height = outH;
@@ -6220,10 +7470,14 @@ varying vec3 vSwWorldPos;
               g = Math.sqrt(Math.max(0, g / (1 + g)));
               b = Math.sqrt(Math.max(0, b / (1 + b)));
               if (key === 'day') {
-                const luma = 0.299 * r + 0.587 * g + 0.114 * b;
-                r = r * 0.72 + luma * 0.28;
-                g = g * 0.72 + luma * 0.28;
-                b = b * 0.72 + luma * 0.28;
+                const blueExcess = Math.max(0, b - r);
+                if (blueExcess > 0.015) {
+                  const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+                  const sat = 1.0 + Math.min(0.45, blueExcess * 1.35);
+                  r = Math.max(0, Math.min(1, luma + (r - luma) * sat));
+                  g = Math.max(0, Math.min(1, luma + (g - luma) * sat));
+                  b = Math.max(0, Math.min(1, luma + (b - luma) * sat));
+                }
               }
               outImg.data[di]     = Math.min(255, Math.round(r * 255));
               outImg.data[di + 1] = Math.min(255, Math.round(g * 255));
@@ -6265,10 +7519,98 @@ varying vec3 vSwWorldPos;
             url,
             (exrTex) => {
               try {
-                const rt = pmrem.fromEquirectangular(exrTex);
-                envTargets[key] = rt;
+                // Décale l'HDRI de +45° (sw/8) au chargement pour aligner le soleil et les reflets sur l'axe diagonal (+X, -Z) à coût GPU nul
+                if (exrTex && exrTex.image && exrTex.image.data && exrTex.image.width) {
+                  const eImg = exrTex.image;
+                  const sw = eImg.width, sh = eImg.height;
+                  const shift = Math.round(sw * 0.125);
+                  if (shift > 0 && shift < sw) {
+                    const src = eImg.data;
+                    const rowStride = sw * 4;
+                    const rowTmp = new src.constructor(rowStride);
+                    const splitIdx = (sw - shift) * 4;
+                    const tailBytes = shift * 4;
+                    for (let y = 0; y < sh; y++) {
+                      const base = y * rowStride;
+                      rowTmp.set(src.subarray(base, base + rowStride));
+                      src.set(rowTmp.subarray(splitIdx, rowStride), base);
+                      src.set(rowTmp.subarray(0, splitIdx), base + tailBytes);
+                    }
+                    exrTex.needsUpdate = true;
+                  }
+                }
                 const skyTex = bakeSkyTextureFromEXR(exrTex, key);
                 if (skyTex) skyTextures[key] = skyTex;
+                if (key === 'day' && exrTex && exrTex.image && exrTex.image.data && exrTex.image.width) {
+                  const img = exrTex.image;
+                  const sw = img.width, sh = img.height, halfW = sw >> 1;
+                  const src = img.data;
+                  const isHalf = (exrTex.type === THREE.HalfFloatType) || (src instanceof Uint16Array);
+                  const halfLUT = ENVIRONMENT_MANAGER._halfLUT;
+                  const _f32 = new Float32Array(1), _i32 = new Int32Array(_f32.buffer);
+                  for (let y = 0; y < sh; y++) {
+                    const row = y * sw;
+                    for (let x = 0; x < halfW; x++) {
+                      const i1 = (row + x) * 4;
+                      const i2 = (row + x + halfW) * 4;
+                      for (let c = 0; c < 3; c++) {
+                        if (isHalf && halfLUT) {
+                          const avg = 0.5 * (halfLUT[src[i1 + c]] + halfLUT[src[i2 + c]]);
+                          _f32[0] = avg;
+                          const hx = _i32[0];
+                          const sign = (hx >> 16) & 0x8000;
+                          const exp = ((hx >> 23) & 0xff) - 127 + 15;
+                          const mant = hx & 0x7fffff;
+                          const hv = (exp <= 0) ? (exp < -10 ? sign : (sign | (((mant | 0x800000) >> (1 - exp)) >> 13)))
+                            : (exp >= 31 ? (sign | 0x7c00) : (sign | (exp << 10) | (mant >> 13)));
+                          src[i1 + c] = hv;
+                          src[i2 + c] = hv;
+                        } else {
+                          const avg = 0.5 * (src[i1 + c] + src[i2 + c]);
+                          src[i1 + c] = avg;
+                          src[i2 + c] = avg;
+                        }
+                      }
+                    }
+                  }
+                  // Renforce légèrement les reflets parallèles (90°/270°) sans modifier l'axe face/dos (0°/180°)
+                  const quarterW = sw >> 2;
+                  const encodeHalf = (val) => {
+                    _f32[0] = val;
+                    const hx = _i32[0];
+                    const sign = (hx >> 16) & 0x8000;
+                    const exp = ((hx >> 23) & 0xff) - 127 + 15;
+                    const mant = hx & 0x7fffff;
+                    return (exp <= 0) ? (exp < -10 ? sign : (sign | (((mant | 0x800000) >> (1 - exp)) >> 13)))
+                      : (exp >= 31 ? (sign | 0x7c00) : (sign | (exp << 10) | (mant >> 13)));
+                  };
+                  for (let y = 0; y < sh; y++) {
+                    const row = y * sw;
+                    for (let x = 0; x < quarterW; x++) {
+                      const q1 = (row + x) * 4;
+                      const q2 = (row + x + quarterW) * 4;
+                      const q3 = (row + x + halfW) * 4;
+                      const q4 = (row + x + halfW + quarterW) * 4;
+                      for (let c = 0; c < 3; c++) {
+                        const a = (isHalf && halfLUT) ? halfLUT[src[q1 + c]] : src[q1 + c];
+                        const b = (isHalf && halfLUT) ? halfLUT[src[q2 + c]] : src[q2 + c];
+                        const na = Math.max(a, a * 0.72 + b * 0.28);
+                        const nb = Math.max(b, b * 0.72 + a * 0.28);
+                        if (isHalf && halfLUT) {
+                          const ha = encodeHalf(na), hb = encodeHalf(nb);
+                          src[q1 + c] = ha; src[q3 + c] = ha;
+                          src[q2 + c] = hb; src[q4 + c] = hb;
+                        } else {
+                          src[q1 + c] = na; src[q3 + c] = na;
+                          src[q2 + c] = nb; src[q4 + c] = nb;
+                        }
+                      }
+                    }
+                  }
+                  exrTex.needsUpdate = true;
+                }
+                const rt = pmrem.fromEquirectangular(exrTex);
+                envTargets[key] = rt;
               } catch (e) {
                 console.warn('PMREM conversion warning for', key, e);
               } finally {
@@ -6351,9 +7693,29 @@ varying vec3 vSwWorldPos;
             skyUniforms.uHasStormTex.value = 1.0;
 
             try {
+              // Symétriser la carte de réflexion PMREM sur 360° pour un reflet uniforme dans toutes les directions
+              let envSrc = tex;
+              let envCanvasTex = null;
+              if (tex.image && tex.image.width) {
+                const ew = 256, eh = 128;
+                const ec = document.createElement('canvas');
+                ec.width = ew; ec.height = eh;
+                const ectx = ec.getContext('2d');
+                ectx.globalAlpha = 1.0;
+                ectx.drawImage(tex.image, 0, 0, ew, eh);
+                ectx.globalAlpha = 0.5;
+                ectx.drawImage(tex.image, -ew * 0.5, 0, ew, eh);
+                ectx.drawImage(tex.image, ew * 0.5, 0, ew, eh);
+                envCanvasTex = new THREE.CanvasTexture(ec);
+                envCanvasTex.mapping = THREE.EquirectangularReflectionMapping || 303;
+                envCanvasTex.encoding = THREE.sRGBEncoding;
+                envCanvasTex.needsUpdate = true;
+                envSrc = envCanvasTex;
+              }
               const pmrem = new THREE.PMREMGenerator(renderer);
-              const rt = pmrem.fromEquirectangular(tex);
+              const rt = pmrem.fromEquirectangular(envSrc);
               envTargets.storm = rt;
+              if (envCanvasTex) envCanvasTex.dispose();
               pmrem.dispose();
             } catch (e) {
               console.warn('Storm PMREM warning:', e);
@@ -6375,8 +7737,8 @@ varying vec3 vSwWorldPos;
 
       function updateSkyBlend(dayKey, sunsetKey, mixValue, fallbackColor) {
         if (fallbackColor) skyUniforms.uFallbackColor.value.copy(fallbackColor);
-        const tA = skyTextures[dayKey] || skyTextures[sunsetKey];
-        const tB = skyTextures[sunsetKey] || skyTextures[dayKey];
+        const tA = skyTextures[dayKey] || skyTextures[sunsetKey] || skyTextures.day;
+        const tB = skyTextures[sunsetKey] || skyTextures[dayKey] || skyTextures.day;
         if (tA && tB) {
           skyUniforms.uTexA.value = tA;
           skyUniforms.uTexB.value = tB;
@@ -6387,12 +7749,109 @@ varying vec3 vSwWorldPos;
         }
       }
 
-      function syncToCamera(cam) {
-        skyBoxMesh.position.copy(cam.position);
+      // Générateur léger d'illuminations orageuses lointaines (multi-impulsions irrégulières, zéro allocation par frame)
+      const lightningState = {
+        lastMs: null,
+        nextWait: 1.6,
+        active: false,
+        elapsed: 0,
+        duration: 0.5,
+        pulseCount: 0,
+        pulseTimes: new Float32Array(4),
+        pulseDurs: new Float32Array(4),
+        pulseAmps: new Float32Array(4)
+      };
+
+      function triggerDistantLightning(heavyVal) {
+        const st = lightningState;
+        st.active = true;
+        st.elapsed = 0;
+        // Azimut aléatoire sur 360°, hauteur concentrée près de l'horizon nuageux
+        skyUniforms.uLightningCenter.value.set(
+          Math.random(),
+          0.514 + Math.random() * 0.052
+        );
+        skyUniforms.uLightningSpread.value = 0.78 + Math.random() * 0.62;
+
+        // Alternance naturelle entre lueurs brèves (1-2 impulsions) et grondements lumineux plus longs (2-4 impulsions)
+        const isBrief = Math.random() < 0.42;
+        const count = isBrief ? (Math.random() < 0.5 ? 1 : 2) : (2 + Math.floor(Math.random() * 3));
+        st.pulseCount = count;
+
+        const baseAmp = (0.72 + Math.random() * 0.42) * (0.90 + 0.20 * heavyVal);
+        let cursor = 0.0;
+        let maxEnd = 0.0;
+        for (let i = 0; i < count; i++) {
+          const dur = isBrief ? (0.14 + Math.random() * 0.14) : (0.18 + Math.random() * 0.28);
+          const amp = baseAmp * (i === 0 ? 1.0 : (0.65 + Math.random() * 0.45));
+          st.pulseTimes[i] = cursor;
+          st.pulseDurs[i] = dur;
+          st.pulseAmps[i] = amp;
+          if (cursor + dur > maxEnd) maxEnd = cursor + dur;
+          cursor += dur * (0.42 + Math.random() * 0.55);
+        }
+        st.duration = maxEnd;
       }
 
-      function setRainOvercast(val) {
+      function updateDistantLightning(nowMs) {
+        const st = lightningState;
+        if (st.lastMs === null) st.lastMs = nowMs;
+        const dt = Math.min(0.1, Math.max(0.0, (nowMs - st.lastMs) * 0.001));
+        st.lastMs = nowMs;
+
+        const overcast = skyUniforms.uRainOvercast.value;
+        const heavyVal = skyUniforms.uHeavyRain.value;
+        const isRainingNow = (window.RAIN_WEATHER_SYSTEM && window.RAIN_WEATHER_SYSTEM.getState)
+          ? window.RAIN_WEATHER_SYSTEM.getState().isRaining
+          : (overcast > 0.5);
+        const canTriggerHeavy = isRainingNow && heavyVal >= 0.45;
+
+        // Si une lueur est déjà en cours, elle termine naturellement son animation sans impacter la transition de fin
+        if (st.active) {
+          st.elapsed += dt;
+          if (st.elapsed >= st.duration || overcast <= 0.02) {
+            st.active = false;
+            skyUniforms.uLightningIntensity.value = 0.0;
+            return;
+          }
+          let val = 0.0;
+          for (let i = 0; i < st.pulseCount; i++) {
+            const tLocal = st.elapsed - st.pulseTimes[i];
+            const dur = st.pulseDurs[i];
+            if (tLocal >= 0.0 && tLocal < dur) {
+              const u = tLocal / dur;
+              // Montée rapide naturelle (12 % de la durée) puis décroissance douce exponentielle dans les nuages
+              const attack = Math.min(1.0, u / 0.12);
+              const decay = Math.pow(1.0 - Math.max(0.0, (u - 0.12) / 0.88), 2.1);
+              val = Math.max(val, attack * decay * st.pulseAmps[i]);
+            }
+          }
+          skyUniforms.uLightningIntensity.value = val;
+          return;
+        }
+
+        skyUniforms.uLightningIntensity.value = 0.0;
+        if (!canTriggerHeavy) {
+          if (st.nextWait > 1.8) st.nextWait = 0.8 + Math.random() * 1.0;
+          return;
+        }
+
+        st.nextWait -= dt;
+        if (st.nextWait <= 0) {
+          triggerDistantLightning(heavyVal);
+          st.nextWait = (1.9 + Math.random() * 5.2) * (1.15 - heavyVal * 0.30);
+        }
+      }
+
+      function syncToCamera(cam) {
+        skyBoxMesh.position.copy(cam.position);
+        updateDistantLightning(performance.now());
+      }
+
+      function setRainOvercast(val, fogCol, heavyVal) {
         skyUniforms.uRainOvercast.value = val;
+        skyUniforms.uHeavyRain.value = heavyVal || 0.0;
+        if (fogCol) skyUniforms.uFogColor.value.copy(fogCol);
       }
 
       return {
@@ -6410,103 +7869,254 @@ varying vec3 vSwWorldPos;
     window.ENVIRONMENT_MANAGER = ENVIRONMENT_MANAGER;
 
     const TIME_OF_DAY = (() => {
-      const CYCLE_DURATION_SEC = 60.0; // Cycle complet 1 minute (30s Jour -> Fin de journée, 30s retour)
+      const CYCLE_DURATION_SEC = 36.0; // Cycle ordonné : Début de journée (sunsetB) -> Journée (day) -> Fin de journée (sunsetA) -> Début de journée
       let elapsedSec = 0;
+      let lastSavedSec = -10;
+      try {
+        const saved = parseFloat(localStorage.getItem('indexgang_tod_elapsed'));
+        if (Number.isFinite(saved) && saved >= 0) elapsedSec = saved;
+      } catch (e) {}
       let paused = false;
       let lastTimeMs = null;
-      let manualPhase = null; // 0 = journée, 1 = fin de journée
+      let manualPhase = null; // 0 = début de journée, ~0.333 = journée, ~0.667 = fin de journée
 
+      const morningSky = new THREE.Color(0xe6be94);
       const daySky = new THREE.Color(0x87ceeb);
-      const goldenSky = new THREE.Color(0xf4a261);
       const sunsetSky = new THREE.Color(0xc96444);
       const tmpSky = new THREE.Color();
+      const tmpCamFwd = new THREE.Vector3();
 
-      const dayDirCol = new THREE.Color(0xfffbeb);
-      const sunsetDirCol = new THREE.Color(0xff8c42);
+      const morningDirCol = new THREE.Color(0xffd29d);
+      const dayDirCol = new THREE.Color(0xfffdf5);
+      const eveningSunCol = new THREE.Color(0xffa64d);
       const tmpDirCol = new THREE.Color();
 
+      const morningAmbCol = new THREE.Color(0xe2ecff);
       const dayAmbCol = new THREE.Color(0xffffff);
-      const sunsetAmbCol = new THREE.Color(0xfdba74);
+      const sunsetAmbCol = new THREE.Color(0xdce4f2);
       const tmpAmbCol = new THREE.Color();
 
+      const morningHemiSky = new THREE.Color(0x93c5fd);
       const dayHemiSky = new THREE.Color(0xbae6fd);
       const sunsetHemiSky = new THREE.Color(0xfb923c);
-      const dayHemiGround = new THREE.Color(0x334155);
-      const sunsetHemiGround = new THREE.Color(0x1e1b4b);
+
+      const morningHemiGround = new THREE.Color(0x475569);
+      const dayHemiGround = new THREE.Color(0x3f4e63);
+      const sunsetHemiGround = new THREE.Color(0x283040);
+
+      const stormFogCol = new THREE.Color(0x63706b);
+      const stormDirCol = new THREE.Color(0xc2ceca);
+      const stormAmbCol = new THREE.Color(0xc8d2ce);
+      const stormHemiSky = new THREE.Color(0x8e9d98);
+      const stormHemiGround = new THREE.Color(0x3e4a46);
 
       function applyPhase(t, cycleIndex) {
-        // t in [0, 1] : 0 = pleine journée, 1 = fin de journée / coucher de soleil
-        const smooth = t * t * (3 - 2 * t);
+        const p = ((t % 1.0) + 1.0) % 1.0;
 
-        // Ciel & brouillard progressifs
-        if (smooth < 0.6) {
-          tmpSky.copy(daySky).lerp(goldenSky, smooth / 0.6);
+        // 3 étapes continues et ordonnées :
+        // [0 .. 1/3]   : Début de journée (sunsetB) -> Journée (day)
+        // [1/3 .. 2/3] : Journée (day) -> Fin de journée (sunsetA)
+        // [2/3 .. 1]   : Fin de journée (sunsetA) -> Début de journée (sunsetB)
+        let keyA, keyB, rawU;
+        let wMorning = 0, wDay = 0, wEvening = 0;
+        if (p < 1.0 / 3.0) {
+          rawU = p * 3.0;
+          const u = rawU * rawU * (3.0 - 2.0 * rawU);
+          keyA = 'sunsetB';
+          keyB = 'day';
+          wMorning = 1.0 - u;
+          wDay = u;
+          rawU = u;
+        } else if (p < 2.0 / 3.0) {
+          rawU = (p - 1.0 / 3.0) * 3.0;
+          const u = rawU * rawU * (3.0 - 2.0 * rawU);
+          keyA = 'day';
+          keyB = 'sunsetA';
+          wDay = 1.0 - u;
+          wEvening = u;
+          rawU = u;
         } else {
-          tmpSky.copy(goldenSky).lerp(sunsetSky, (smooth - 0.6) / 0.4);
+          rawU = (p - 2.0 / 3.0) * 3.0;
+          const u = rawU * rawU * (3.0 - 2.0 * rawU);
+          keyA = 'sunsetA';
+          keyB = 'sunsetB';
+          wEvening = 1.0 - u;
+          wMorning = u;
+          rawU = u;
         }
+
+        const hdrWarmMix = wMorning * 0.45 + wEvening * 1.0;
+
+        // Ciel & brouillard de secours pondérés sans aucune cassure
+        tmpSky.setRGB(
+          morningSky.r * wMorning + daySky.r * wDay + sunsetSky.r * wEvening,
+          morningSky.g * wMorning + daySky.g * wDay + sunsetSky.g * wEvening,
+          morningSky.b * wMorning + daySky.b * wDay + sunsetSky.b * wEvening
+        );
+
         const rawOvercast = (window.RAIN_WEATHER_SYSTEM && window.RAIN_WEATHER_SYSTEM.getOvercast) ? window.RAIN_WEATHER_SYSTEM.getOvercast() : 0.0;
         const rainOvercast = rawOvercast * rawOvercast * (3.0 - 2.0 * rawOvercast);
-        if (typeof ENVIRONMENT_MANAGER !== 'undefined' && ENVIRONMENT_MANAGER.setRainOvercast) ENVIRONMENT_MANAGER.setRainOvercast(rainOvercast);
+        const rawIntensity = (window.RAIN_SHARED_UNIFORMS && window.RAIN_SHARED_UNIFORMS.uRainIntensity) ? window.RAIN_SHARED_UNIFORMS.uRainIntensity.value : 0.0;
+        const hNorm = Math.max(0.0, Math.min(1.0, (rawIntensity - 0.35) / 0.60));
+        const heavyRain = hNorm * hNorm * (3.0 - 2.0 * hNorm);
+
         if (rainOvercast > 0.001) {
-          tmpSky.lerp(new THREE.Color(0x64748b), rainOvercast * 0.74);
+          tmpSky.lerp(stormFogCol, rainOvercast * 0.92);
+          if (heavyRain > 0.001) tmpSky.multiplyScalar(1.0 - heavyRain * 0.22);
+        }
+        if (typeof ENVIRONMENT_MANAGER !== 'undefined' && ENVIRONMENT_MANAGER.setRainOvercast) {
+          ENVIRONMENT_MANAGER.setRainOvercast(rainOvercast, tmpSky, heavyRain);
+        }
+        if (window.RAIN_SHARED_UNIFORMS) {
+          if (window.RAIN_SHARED_UNIFORMS.uFogGlowColor) {
+            window.RAIN_SHARED_UNIFORMS.uFogGlowColor.value.copy(tmpSky);
+          }
+          if (window.RAIN_SHARED_UNIFORMS.uEvening) {
+            window.RAIN_SHARED_UNIFORMS.uEvening.value = wEvening * (1.0 - rainOvercast);
+          }
+          if (window.RAIN_SHARED_UNIFORMS.uWetReflFade) {
+            const dryRefl = 0.08 * wMorning + 1.0 * wDay + 1.0 * wEvening;
+            window.RAIN_SHARED_UNIFORMS.uWetReflFade.value = dryRefl * (1.0 - rainOvercast) + rainOvercast;
+          }
         }
         if (scene.background && scene.background.isColor) {
           scene.background.copy(tmpSky);
         }
         if (scene.fog) {
           scene.fog.color.copy(tmpSky);
-          scene.fog.near = 3200 - rainOvercast * 2900;
-          scene.fog.far  = 6000 - rainOvercast * 4200;
+          const camViewDist = (typeof camera !== 'undefined') ? camera.position.length() : 320;
+          const zoomPad = Math.max(0.0, camViewDist - 350.0);
+          const dryNear = 280 + zoomPad * 0.95;
+          const dryFar  = 1550 + zoomPad * 2.40;
+          const targetNear = 58 - heavyRain * 32;
+          const targetFar  = 460 - heavyRain * 200;
+          scene.fog.near = dryNear * Math.pow(targetNear / dryNear, rainOvercast);
+          scene.fog.far  = dryFar  * Math.pow(targetFar  / dryFar,  rainOvercast);
         }
 
-        // Soleil : haut au-dessus de la ville le jour, puis descente naturelle vers l'horizon (+X) au coucher du soleil
-        const sunX = -150 + smooth * 1250;
-        const sunY = 1800 - smooth * 1380;
-        const sunZ = 150 - smooth * 270;
-        dirLight.position.set(sunX, sunY, sunZ);
+        // Soleil centré sur Q1/Q2, rasant vers -Z pour faire ressortir les reflets en 3e personne
+        const dryPosX = -140 * (wMorning + wDay) - 180 * wEvening;
+        const dryPosY = 380 * wMorning + 520 * wDay + 260 * wEvening;
+        const dryPosZ = -1080 * wMorning - 950 * wDay - 1270 * wEvening;
+        const sunPosX = dryPosX * (1.0 - rainOvercast);
+        const sunPosY = dryPosY * (1.0 - rainOvercast) + (1800 - hdrWarmMix * 1150) * rainOvercast;
+        const sunPosZ = dryPosZ * (1.0 - rainOvercast);
+        dirLight.position.set(sunPosX, sunPosY, sunPosZ);
+        if (window.RAIN_SHARED_UNIFORMS && window.RAIN_SHARED_UNIFORMS.uBackToSun && typeof camera !== 'undefined') {
+          const xzLen = Math.hypot(dryPosX, dryPosZ) || 1.0;
+          const sunX = dryPosX / xzLen;
+          const sunZ = dryPosZ / xzLen;
+          camera.getWorldDirection(tmpCamFwd);
+          const fLen = Math.hypot(tmpCamFwd.x, tmpCamFwd.z) || 1.0;
+          const align = (tmpCamFwd.x / fLen) * sunX + (tmpCamFwd.z / fLen) * sunZ;
+          const bRaw = Math.max(0.0, Math.min(1.0, (-0.05 - align) / 0.70));
+          window.RAIN_SHARED_UNIFORMS.uBackToSun.value = bRaw * bRaw * (3.0 - 2.0 * bRaw) * (1.0 - rainOvercast);
+        }
 
-        tmpDirCol.copy(dayDirCol).lerp(sunsetDirCol, smooth);
+        tmpDirCol.setRGB(
+          morningDirCol.r * wMorning + dayDirCol.r * wDay + eveningSunCol.r * wEvening,
+          morningDirCol.g * wMorning + dayDirCol.g * wDay + eveningSunCol.g * wEvening,
+          morningDirCol.b * wMorning + dayDirCol.b * wDay + eveningSunCol.b * wEvening
+        );
+        if (rainOvercast > 0.001) tmpDirCol.lerp(stormDirCol, rainOvercast);
         dirLight.color.copy(tmpDirCol);
-        // Intensité équilibrée pour ne pas surexposer le goudron et préserver les reflets humides
-        dirLight.intensity = (0.56 + smooth * 0.02) * (1.0 - rainOvercast * 0.52);
+        dirLight.intensity = (0.56 * wMorning + 0.82 * wDay + 0.60 * wEvening) * (1.0 - rainOvercast * 0.64) * (1.0 - heavyRain * 0.18);
 
-        // Fondu progressif de l'éclairage HDRI sur le sol (passe par 0 à mi-transition pour éviter tout saut)
-        const envFade = Math.pow(Math.abs(smooth - 0.5) * 2.0, 1.25);
-        const envComp = 1.0 - envFade;
+        // Fondu progressif aux bascules d'environnement (passe par 0 à rawU = 0.5 -> zéro saut)
+        const stageFade = Math.pow(Math.abs(rawU - 0.5) * 2.0, 1.25);
+        const stormSwitchFade = (rainOvercast > 0.001 && rainOvercast < 0.999)
+          ? Math.pow(Math.abs(rainOvercast - 0.5) * 2.0, 1.15)
+          : 1.0;
+        const envComp = 1.0 - stageFade;
+        const stormEnvComp = 1.0 - stormSwitchFade;
 
-        // Lumières ambiante & hémisphérique équilibrées pour garder le contraste du goudron
-        tmpAmbCol.copy(dayAmbCol).lerp(sunsetAmbCol, smooth);
+        tmpAmbCol.setRGB(
+          morningAmbCol.r * wMorning + dayAmbCol.r * wDay + sunsetAmbCol.r * wEvening,
+          morningAmbCol.g * wMorning + dayAmbCol.g * wDay + sunsetAmbCol.g * wEvening,
+          morningAmbCol.b * wMorning + dayAmbCol.b * wDay + sunsetAmbCol.b * wEvening
+        );
+        if (rainOvercast > 0.001) tmpAmbCol.lerp(stormAmbCol, rainOvercast);
         ambientLight.color.copy(tmpAmbCol);
-        ambientLight.intensity = (0.36 - smooth * 0.135) + envComp * 0.09;
+        const dryAmbInt = (0.40 * wMorning + 0.31 * wDay + 0.34 * wEvening) + envComp * 0.07;
+        const stormAmbInt = (((0.36 - hdrWarmMix * 0.135) + envComp * 0.09) * 0.78 + 0.06) * (1.0 - heavyRain * 0.18);
+        ambientLight.intensity = dryAmbInt * (1.0 - rainOvercast) + stormAmbInt * rainOvercast + stormEnvComp * 0.13 * (1.0 - heavyRain * 0.18);
 
-        hemiLight.color.copy(dayHemiSky).lerp(sunsetHemiSky, smooth);
-        hemiLight.groundColor.copy(dayHemiGround).lerp(sunsetHemiGround, smooth);
-        hemiLight.intensity = (0.3825 - smooth * 0.135) + envComp * 0.1125;
+        hemiLight.color.setRGB(
+          morningHemiSky.r * wMorning + dayHemiSky.r * wDay + sunsetHemiSky.r * wEvening,
+          morningHemiSky.g * wMorning + dayHemiSky.g * wDay + sunsetHemiSky.g * wEvening,
+          morningHemiSky.b * wMorning + dayHemiSky.b * wDay + sunsetHemiSky.b * wEvening
+        );
+        hemiLight.groundColor.setRGB(
+          morningHemiGround.r * wMorning + dayHemiGround.r * wDay + sunsetHemiGround.r * wEvening,
+          morningHemiGround.g * wMorning + dayHemiGround.g * wDay + sunsetHemiGround.g * wEvening,
+          morningHemiGround.b * wMorning + dayHemiGround.b * wDay + sunsetHemiGround.b * wEvening
+        );
+        if (rainOvercast > 0.001) {
+          hemiLight.color.lerp(stormHemiSky, rainOvercast);
+          hemiLight.groundColor.lerp(stormHemiGround, rainOvercast);
+        }
+        const dryHemiInt = (0.44 * wMorning + 0.35 * wDay + 0.38 * wEvening) + envComp * 0.08;
+        const stormHemiInt = (((0.3825 - hdrWarmMix * 0.135) + envComp * 0.1125) * 0.80 + 0.06) * (1.0 - heavyRain * 0.18);
+        hemiLight.intensity = dryHemiInt * (1.0 - rainOvercast) + stormHemiInt * rainOvercast + stormEnvComp * 0.15 * (1.0 - heavyRain * 0.18);
 
-        // Alternance entre les 2 HDRI de fin de journée (sunsetA / sunsetB) d'un cycle à l'autre
-        const sunsetKey = (cycleIndex % 2 === 0) ? 'sunsetA' : 'sunsetB';
-        const targetEnv = smooth < 0.5 ? 'day' : (ENVIRONMENT_MANAGER.hasEnv(sunsetKey) ? sunsetKey : 'day');
+        const stormReady = ENVIRONMENT_MANAGER.hasEnv('storm');
+        const preferredEnv = (rawU < 0.5) ? keyA : keyB;
+        const targetEnv = (rainOvercast >= 0.5 && stormReady)
+          ? 'storm'
+          : (ENVIRONMENT_MANAGER.hasEnv(preferredEnv) ? preferredEnv : 'day');
         ENVIRONMENT_MANAGER.applyEnvironment(targetEnv);
-        ENVIRONMENT_MANAGER.updateSkyBlend('day', sunsetKey, smooth, tmpSky);
+        ENVIRONMENT_MANAGER.updateSkyBlend(keyA, keyB, rawU, tmpSky);
 
-        // Appliquer le fondu d'intensité HDRI sur les matériaux sans aucune recompilation
+        const wetLevel = (window.RAIN_SHARED_UNIFORMS && window.RAIN_SHARED_UNIFORMS.uRainWetness)
+          ? window.RAIN_SHARED_UNIFORMS.uRainWetness.value
+          : 0.0;
+        if (window.RAIN_SHARED_UNIFORMS && window.RAIN_SHARED_UNIFORMS.uFogGlowStrength) {
+          window.RAIN_SHARED_UNIFORMS.uFogGlowStrength.value = rainOvercast * (0.35 + 0.65 * heavyRain);
+        }
+        const baseEnvFade = (targetEnv === 'storm') ? 1.0 : stageFade;
+        const effectiveEnvFade = baseEnvFade * stormSwitchFade;
         const allMats = CITY_MATERIALS.materials;
         for (const mKey in allMats) {
           const m = allMats[mKey];
           if (m && m.userData && m.userData.baseEnvIntensity !== undefined) {
             const baseEnv = (m.userData.category === 'road_surface')
-              ? (0.18 + smooth * 0.32)
-              : m.userData.baseEnvIntensity;
-            m.envMapIntensity = baseEnv * envFade;
+              ? (((0.18 + wMorning * 0.28 + wEvening * 0.68) + wetLevel * 0.04) * (1.0 - rainOvercast * 0.16 - heavyRain * 0.08) * (1.0 - wetLevel * (1.0 - rainOvercast) * 0.14))
+              : (m.userData.baseEnvIntensity * (1.0 - rainOvercast * 0.20 - heavyRain * 0.08));
+            m.envMapIntensity = baseEnv * effectiveEnvFade;
           }
           if (m && m.userData && m.userData.wetUniform) {
-            m.userData.wetUniform.value = smooth;
+            m.userData.wetUniform.value = hdrWarmMix;
+          }
+        }
+        if (window.TRAFFIC_SIGNAL_MATERIALS && window.TRAFFIC_SIGNAL_MATERIALS.materials) {
+          const tsMats = window.TRAFFIC_SIGNAL_MATERIALS.materials;
+          for (const tk in tsMats) {
+            const tm = tsMats[tk];
+            if (tm && tm.envMapIntensity !== undefined) {
+              if (tm.userData.baseEnv === undefined) {
+                tm.userData.baseEnv = (tk.startsWith('pole_') || tk.startsWith('housing_')) ? 0.35 : tm.envMapIntensity;
+              }
+              const tsWetBoost = tm.userData.isUrbanWettable ? (1.0 + wetLevel * 1.65) : 1.0;
+              tm.envMapIntensity = tm.userData.baseEnv * (1.0 - rainOvercast * 0.30) * effectiveEnvFade * tsWetBoost;
+            }
+          }
+        }
+        if (window.STREETLIGHT_MANAGER && window.STREETLIGHT_MANAGER.materials) {
+          const slMats = window.STREETLIGHT_MANAGER.materials;
+          for (const sk in slMats) {
+            const sm = slMats[sk];
+            if (sm && sm.envMapIntensity !== undefined) {
+              if (sm.userData.baseEnv === undefined) sm.userData.baseEnv = sm.envMapIntensity;
+              const slWetBoost = sm.userData.isUrbanWettable ? (1.0 + wetLevel * 1.65) : 1.0;
+              sm.envMapIntensity = sm.userData.baseEnv * (1.0 - rainOvercast * 0.30) * effectiveEnvFade * slWetBoost;
+            }
           }
         }
 
-        // Baisse progressive de l'exposition en fin de journée (évite la surexposition du HDRI coucher de soleil)
         if (renderer.toneMappingExposure !== undefined) {
-          renderer.toneMappingExposure = 0.90 - smooth * 0.08;
+          const dryExp = 0.90 * wMorning + 0.96 * wDay + 0.84 * wEvening;
+          const stormExp = (0.90 - hdrWarmMix * 0.08) - 0.02 - heavyRain * 0.02;
+          renderer.toneMappingExposure = dryExp * (1.0 - rainOvercast) + stormExp * rainOvercast;
         }
       }
 
@@ -6515,32 +8125,34 @@ varying vec3 vSwWorldPos;
         const dt = Math.min(0.1, (nowMs - lastTimeMs) / 1000);
         lastTimeMs = nowMs;
 
-        if (!paused && manualPhase === null) {
+        const rainLock = (window.RAIN_WEATHER_SYSTEM && window.RAIN_WEATHER_SYSTEM.getOvercast) ? window.RAIN_WEATHER_SYSTEM.getOvercast() > 0.35 : false;
+        if (!paused && manualPhase === null && !rainLock) {
           elapsedSec += dt;
+          if (Math.abs(elapsedSec - lastSavedSec) >= 1.0) {
+            lastSavedSec = elapsedSec;
+            try { localStorage.setItem('indexgang_tod_elapsed', elapsedSec.toFixed(2)); } catch (e) {}
+          }
         }
 
         const cycleIndex = Math.floor(elapsedSec / CYCLE_DURATION_SEC);
-        const raw = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC; // 0..1
-        // Ping-pong : 0..0.5 (Jour -> Fin de journée), 0.5..1 (Fin de journée -> Jour)
-        const autoPhase = raw <= 0.5 ? (raw * 2.0) : (2.0 - raw * 2.0);
+        const autoPhase = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC; // 0..1 continu
         const phase = manualPhase !== null ? manualPhase : autoPhase;
 
         applyPhase(phase, cycleIndex);
       }
 
-      // Initialiser immédiatement l'état Journée (t = 0)
-      applyPhase(0, 0);
+      applyPhase((elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC, Math.floor(elapsedSec / CYCLE_DURATION_SEC));
 
       return {
         cycleDurationSec: CYCLE_DURATION_SEC,
         update,
-        setPhase(p) { manualPhase = Math.max(0, Math.min(1, p)); applyPhase(manualPhase, 0); },
+        setPhase(p) { manualPhase = ((p % 1.0) + 1.0) % 1.0; applyPhase(manualPhase, 0); },
         setAuto() { manualPhase = null; },
         setPaused(p) { paused = Boolean(p); },
         getState() {
           const cycleIndex = Math.floor(elapsedSec / CYCLE_DURATION_SEC);
-          const raw = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC;
-          const phase = manualPhase !== null ? manualPhase : (raw <= 0.5 ? raw * 2 : 2 - raw * 2);
+          const autoPhase = (elapsedSec % CYCLE_DURATION_SEC) / CYCLE_DURATION_SEC;
+          const phase = manualPhase !== null ? manualPhase : autoPhase;
           return { phase: Number(phase.toFixed(3)), cycleIndex, activeEnv: ENVIRONMENT_MANAGER.getActiveKey(), paused };
         }
       };
@@ -6580,34 +8192,9 @@ varying vec3 vSwWorldPos;
 
       RAIN_SHARED_UNIFORMS.uShelterMask.value = buildShelterMaskTexture();
 
-      // Colliders urbains simplifiés pour impacts sur objets solides + architecture extensible pour personnages
-      const staticColliders = [];
-      const dynamicColliders = [];
-      if (typeof BUS_SHELTER_SLOTS !== 'undefined') {
-        BUS_SHELTER_SLOTS.forEach(s => {
-          staticColliders.push({
-            x: s.x, z: s.z,
-            radius: Math.max(1.2, (s.dimensions ? s.dimensions.length : 3.4) * 0.48),
-            topY: (s.y || 0.2) + (s.dimensions ? s.dimensions.height : 2.45) + 0.06,
-            isShelter: true
-          });
-        });
-      }
-      if (typeof STREETLIGHT_SLOTS !== 'undefined') {
-        STREETLIGHT_SLOTS.forEach(s => {
-          staticColliders.push({ x: s.x, z: s.z, radius: 0.45, topY: (s.y || 0.2) + (s.height || 5.4), isShelter: false });
-        });
-      }
-      if (window.VEHICLE_TRAFFIC_LIGHT_MANAGER && window.VEHICLE_TRAFFIC_LIGHT_MANAGER.slots) {
-        window.VEHICLE_TRAFFIC_LIGHT_MANAGER.slots.forEach(s => {
-          staticColliders.push({ x: s.x, z: s.z, radius: 0.55, topY: (s.y || 0.2) + (s.poleHeight || 5.0), isShelter: false });
-        });
-      }
-
-      // Rideau de pluie GPU avec vent dynamique, rafales et variations individuelles par goutte
-      const dropCount = isMobileDevice ? 720 : 1050;
-      const boxW = 76.0, boxH = 40.0, boxD = 76.0;
-      const baseQuad = new THREE.PlaneGeometry(0.030, 1.25);
+      const dropCount = isMobileDevice ? 2100 : 3000;
+      const boxW = 66.0, boxH = 40.0, boxD = 66.0;
+      const baseQuad = new THREE.PlaneGeometry(0.011, 1.15);
       const rainGeo = new THREE.InstancedBufferGeometry();
       rainGeo.index = baseQuad.index;
       rainGeo.attributes.position = baseQuad.attributes.position;
@@ -6615,32 +8202,27 @@ varying vec3 vSwWorldPos;
 
       const offsets = new Float32Array(dropCount * 3);
       const speeds = new Float32Array(dropCount);
-      const seeds = new Float32Array(dropCount);
-      const lenScales = new Float32Array(dropCount);
-      const alphaScales = new Float32Array(dropCount);
-
+      const seeds = new Float32Array(dropCount * 4);
       for (let i = 0; i < dropCount; i++) {
         offsets[i * 3 + 0] = (Math.random() - 0.5) * boxW;
         offsets[i * 3 + 1] = Math.random() * boxH;
         offsets[i * 3 + 2] = (Math.random() - 0.5) * boxD;
-        speeds[i] = 22.0 + Math.random() * 14.0;
-        seeds[i] = Math.random() * 6.283;
-        lenScales[i] = 0.70 + Math.random() * 0.75;
-        alphaScales[i] = 0.55 + Math.random() * 0.65;
+        speeds[i] = 23.0 + Math.random() * 20.0;
+        seeds[i * 4 + 0] = 0.72 + Math.random() * 0.78; // lengthScale
+        seeds[i * 4 + 1] = 0.58 + Math.random() * 0.42; // opacityScale
+        seeds[i * 4 + 2] = (Math.random() - 0.5) * 0.15; // angleJitter
+        seeds[i * 4 + 3] = 0.78 + Math.random() * 0.62; // widthScale
       }
       rainGeo.setAttribute('aOffset', new THREE.InstancedBufferAttribute(offsets, 3));
       rainGeo.setAttribute('aSpeed', new THREE.InstancedBufferAttribute(speeds, 1));
-      rainGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 1));
-      rainGeo.setAttribute('aLenScale', new THREE.InstancedBufferAttribute(lenScales, 1));
-      rainGeo.setAttribute('aAlphaScale', new THREE.InstancedBufferAttribute(alphaScales, 1));
+      rainGeo.setAttribute('aSeed', new THREE.InstancedBufferAttribute(seeds, 4));
       rainGeo.instanceCount = dropCount;
 
       const rainUniforms = {
-        uCamPos: { value: new THREE.Vector3() },
+        uCamPos: RAIN_SHARED_UNIFORMS.uRainCamPos,
         uTime:   RAIN_SHARED_UNIFORMS.uRainTime,
         uAlpha:  RAIN_SHARED_UNIFORMS.uRainIntensity,
-        uBox:    { value: new THREE.Vector3(boxW, boxH, boxD) },
-        uWind:   { value: new THREE.Vector2(2.4, 0.8) }
+        uBox:    { value: new THREE.Vector3(boxW, boxH, boxD) }
       };
 
       const rainMat = new THREE.ShaderMaterial({
@@ -6651,36 +8233,38 @@ varying vec3 vSwWorldPos;
         vertexShader: `
           attribute vec3 aOffset;
           attribute float aSpeed;
-          attribute float aSeed;
-          attribute float aLenScale;
-          attribute float aAlphaScale;
+          attribute vec4 aSeed;
           uniform vec3 uCamPos;
           uniform float uTime;
+          uniform float uAlpha;
           uniform vec3 uBox;
-          uniform vec2 uWind;
           varying vec2 vRainUv;
           varying float vFade;
+          varying float vFar;
           varying float vAlphaScale;
           void main() {
             vRainUv = uv;
-            vAlphaScale = aAlphaScale;
+            vAlphaScale = aSeed.y;
             vec3 halfBox = uBox * 0.5;
-            float indDrift = sin(aSeed + uTime * 0.7) * 0.45;
+            float gustX = (sin(uTime * 0.24) * 0.040 + sin(uTime * 0.58 + 1.3) * 0.020 + cos(uTime * 0.16) * 0.016) * (0.45 + 0.55 * uAlpha);
+            float gustZ = (sin(uTime * 0.21 + 2.1) * 0.020 + cos(uTime * 0.50) * 0.012) * (0.45 + 0.55 * uAlpha);
+            float localVar = sin(aOffset.z * 0.13 + aOffset.x * 0.09 + uTime * 0.60) * 0.020;
+            float heavyMix = smoothstep(0.45, 1.0, uAlpha);
             vec3 p = aOffset;
-            p.y -= uTime * aSpeed;
-            p.x += uTime * (uWind.x + indDrift);
-            p.z += uTime * (uWind.y + cos(aSeed) * 0.35);
-
+            p.y -= uTime * aSpeed * (0.78 + uAlpha * 0.36 + heavyMix * 0.22);
+            p.x += uTime * (1.05 + uAlpha * 1.25 + gustX * 8.0);
+            p.z += uTime * (0.32 + uAlpha * 0.40 + gustZ * 5.0);
             vec3 rel = mod(p - uCamPos + halfBox, uBox) - halfBox;
             vec3 worldBase = uCamPos + rel;
-            worldBase.y = max(0.35, uCamPos.y - 10.0 + mod(p.y, uBox.y));
-
+            worldBase.y = mod(p.y, uBox.y);
             vec3 toCam = normalize(vec3(uCamPos.x - worldBase.x, 0.0, uCamPos.z - worldBase.z) + vec3(0.0001));
             vec3 right = cross(vec3(0.0, 1.0, 0.0), toCam);
-            vec3 dropDir = normalize(vec3(-(uWind.x + indDrift) * 0.055, 1.0, -uWind.y * 0.055));
-            vec3 finalPos = worldBase + right * position.x + dropDir * (position.y * aLenScale);
+            vec3 up = normalize(vec3(-0.075 - gustX - aSeed.z - localVar, 1.0, -0.022 - gustZ - aSeed.z * 0.45));
             float dist = length(rel.xz);
-            vFade = smoothstep(halfBox.x, 7.0, dist);
+            float farFactor = smoothstep(7.5, 25.0, dist);
+            vFar = farFactor;
+            vFade = smoothstep(halfBox.x, 25.0, dist);
+            vec3 finalPos = worldBase + right * (position.x * aSeed.w * (1.0 + farFactor * 0.30)) + up * (position.y * aSeed.x * (1.0 + heavyMix * 0.14));
             gl_Position = projectionMatrix * viewMatrix * vec4(finalPos, 1.0);
           }
         `,
@@ -6688,156 +8272,221 @@ varying vec3 vSwWorldPos;
           uniform float uAlpha;
           varying vec2 vRainUv;
           varying float vFade;
+          varying float vFar;
           varying float vAlphaScale;
           void main() {
             if (uAlpha < 0.02) discard;
             float core = 1.0 - abs(vRainUv.x - 0.5) * 2.0;
-            float streak = sin(vRainUv.y * 3.14159);
-            float a = core * streak * uAlpha * vFade * vAlphaScale * 0.32;
-            if (a < 0.01) discard;
-            gl_FragColor = vec4(0.80, 0.87, 0.96, a);
+            core = pow(max(0.0, core), mix(2.10, 1.65, vFar));
+            float streak = pow(max(0.0, sin(vRainUv.y * 3.14159)), 1.65);
+            float baseOpacity = mix(0.22, 0.36, vFar);
+            float heavyPresence = mix(1.0, 1.18, smoothstep(0.45, 1.0, uAlpha));
+            float a = core * streak * uAlpha * vFade * vAlphaScale * baseOpacity * heavyPresence;
+            if (a < 0.006) discard;
+            gl_FragColor = vec4(0.56, 0.62, 0.64, a);
           }
         `
       });
 
       const rainMesh = new THREE.Mesh(rainGeo, rainMat);
       rainMesh.frustumCulled = false;
+      rainMesh.matrixAutoUpdate = false;
       rainMesh.visible = false;
       rainMesh.renderOrder = 900;
       scene.add(rainMesh);
 
-      // Impacts variés au sol et sur les objets urbains (sans alignement)
-      const splashCount = isMobileDevice ? 115 : 165;
-      const splashTex = (() => {
-        const c = document.createElement('canvas');
-        c.width = 64; c.height = 64;
-        const ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, 64, 64);
-        ctx.strokeStyle = 'rgba(215, 232, 252, 0.88)';
-        ctx.lineWidth = 3.2;
-        ctx.beginPath();
-        ctx.arc(32, 32, 22, 0, Math.PI * 2);
-        ctx.stroke();
-        return new THREE.CanvasTexture(c);
-      })();
+      // Éclaboussures propres au sol (1 seul draw call instancié, zéro allocation par frame, masquées sous les abribus)
+      const splashCount = isMobileDevice ? 320 : 520;
+      const splashBoxW = 54.0, splashBoxD = 54.0;
+      const splashBase = new THREE.PlaneGeometry(0.24, 0.24);
+      splashBase.rotateX(-Math.PI / 2);
+      const splashGeo = new THREE.InstancedBufferGeometry();
+      splashGeo.index = splashBase.index;
+      splashGeo.attributes.position = splashBase.attributes.position;
+      splashGeo.attributes.uv = splashBase.attributes.uv;
 
-      const splashGeo = new THREE.PlaneGeometry(0.42, 0.42);
-      splashGeo.rotateX(-Math.PI / 2);
-      const splashMat = new THREE.MeshBasicMaterial({
-        map: splashTex,
-        transparent: true,
-        opacity: 0.42,
-        depthWrite: false,
-        color: 0xdbeafe
-      });
-      const splashInst = new THREE.InstancedMesh(splashGeo, splashMat, splashCount);
-      splashInst.frustumCulled = false;
-      splashInst.visible = false;
-      const splashSeeds = [];
+      const splashOffsets = new Float32Array(splashCount * 2);
+      const splashSeeds = new Float32Array(splashCount * 3);
       for (let i = 0; i < splashCount; i++) {
-        splashSeeds.push({
-          ox: (Math.random() - 0.5) * 46,
-          oz: (Math.random() - 0.5) * 46,
-          phase: Math.random(),
-          freq: 1.8 + Math.random() * 1.4,
-          sizeMul: 0.65 + Math.random() * 0.85
-        });
+        splashOffsets[i * 2 + 0] = (Math.random() - 0.5) * splashBoxW;
+        splashOffsets[i * 2 + 1] = (Math.random() - 0.5) * splashBoxD;
+        splashSeeds[i * 3 + 0] = Math.random();                 // phaseOffset
+        splashSeeds[i * 3 + 1] = 2.6 + Math.random() * 1.9;     // speed (cycles/s)
+        splashSeeds[i * 3 + 2] = 0.75 + Math.random() * 0.65;   // scale
       }
-      scene.add(splashInst);
+      splashGeo.setAttribute('aSplashOffset', new THREE.InstancedBufferAttribute(splashOffsets, 2));
+      splashGeo.setAttribute('aSplashSeed', new THREE.InstancedBufferAttribute(splashSeeds, 3));
+      splashGeo.instanceCount = splashCount;
+
+      const splashMat = new THREE.ShaderMaterial({
+        uniforms: {
+          uCamPos: RAIN_SHARED_UNIFORMS.uRainCamPos,
+          uTime:   RAIN_SHARED_UNIFORMS.uRippleTime,
+          uAlpha:  RAIN_SHARED_UNIFORMS.uRainIntensity,
+          uShelterMask: RAIN_SHARED_UNIFORMS.uShelterMask,
+          uSplashBox: { value: new THREE.Vector2(splashBoxW, splashBoxD) }
+        },
+        transparent: true,
+        depthWrite: false,
+        vertexShader: `
+          attribute vec2 aSplashOffset;
+          attribute vec3 aSplashSeed;
+          uniform vec3 uCamPos;
+          uniform float uTime;
+          uniform float uAlpha;
+          uniform vec2 uSplashBox;
+          uniform sampler2D uShelterMask;
+          varying vec2 vSplashUv;
+          varying float vPhase;
+          varying float vFade;
+          varying float vShelter;
+          void main() {
+            vSplashUv = uv;
+            float t = uTime * aSplashSeed.y + aSplashSeed.x;
+            float cycle = floor(t);
+            vPhase = fract(t);
+            vec2 halfBox = uSplashBox * 0.5;
+            vec2 jitter = vec2(
+              fract(sin(cycle * 12.9898 + aSplashSeed.x * 78.233) * 43758.5453),
+              fract(sin(cycle * 39.3468 + aSplashSeed.y * 19.123) * 24634.6345)
+            ) * 3.4 - 1.7;
+            vec2 rel = mod(aSplashOffset + jitter - uCamPos.xz + halfBox, uSplashBox) - halfBox;
+            vec2 worldXZ = uCamPos.xz + rel;
+            vec2 maskUv = (worldXZ + 600.0) / 1200.0;
+            vShelter = texture2D(uShelterMask, maskUv).r;
+            float dist = length(rel);
+            vFade = smoothstep(halfBox.x, 15.0, dist);
+            float scale = aSplashSeed.z * (1.0 + smoothstep(10.0, 22.0, dist) * 0.45);
+            vec3 worldPos = vec3(worldXZ.x + position.x * scale, 0.018, worldXZ.y + position.z * scale);
+            gl_Position = projectionMatrix * viewMatrix * vec4(worldPos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform float uAlpha;
+          varying vec2 vSplashUv;
+          varying float vPhase;
+          varying float vFade;
+          varying float vShelter;
+          void main() {
+            if (uAlpha < 0.04 || vShelter < 0.5 || vFade < 0.01) discard;
+            float d = length(vSplashUv - 0.5);
+            float ringR = mix(0.05, 0.44, vPhase);
+            float ring = exp(-pow((d - ringR) / 0.058, 2.0));
+            float dropCore = exp(-pow(d / 0.055, 2.0)) * (1.0 - smoothstep(0.0, 0.28, vPhase));
+            float fadeLife = (1.0 - vPhase) * (1.0 - vPhase);
+            float heavySplash = mix(0.32, 0.44, smoothstep(0.45, 1.0, uAlpha));
+            float a = (ring * 0.88 + dropCore * 0.35) * fadeLife * vFade * uAlpha * heavySplash;
+            if (a < 0.006) discard;
+            gl_FragColor = vec4(0.62, 0.68, 0.72, a);
+          }
+        `
+      });
+
+      const splashMesh = new THREE.Mesh(splashGeo, splashMat);
+      splashMesh.frustumCulled = false;
+      splashMesh.matrixAutoUpdate = false;
+      splashMesh.visible = false;
+      splashMesh.renderOrder = 899;
+      scene.add(splashMesh);
+
+
 
       const urbanMats = [];
       if (window.TRAFFIC_SIGNAL_MATERIALS && window.TRAFFIC_SIGNAL_MATERIALS.materials) {
-        ['pole_Q1', 'pole_Q2', 'pole_Q3', 'housing_Q1', 'housing_Q2', 'housing_Q3', 'pedHousing'].forEach(k => {
+        ['pole_Q1', 'pole_Q2', 'pole_Q3', 'housing_Q1', 'housing_Q2', 'housing_Q3', 'visor', 'pedHousing', 'pedButtonBody', 'pedButtonCap'].forEach(k => {
           const m = window.TRAFFIC_SIGNAL_MATERIALS.materials[k];
-          if (m) urbanMats.push({ mat: m, baseRough: m.roughness });
+          if (m) {
+            if (m.userData.baseRough === undefined) m.userData.baseRough = m.roughness;
+            if (!m.userData.baseColor) m.userData.baseColor = m.color.clone();
+            m.userData.isUrbanWettable = true;
+            urbanMats.push(m);
+          }
+        });
+      }
+      if (window.STREETLIGHT_MANAGER && window.STREETLIGHT_MANAGER.materials) {
+        ['q1Metal', 'q2Metal', 'q3Metal'].forEach(k => {
+          const m = window.STREETLIGHT_MANAGER.materials[k];
+          if (m) {
+            if (m.userData.baseRough === undefined) m.userData.baseRough = m.roughness;
+            if (!m.userData.baseColor) m.userData.baseColor = m.color.clone();
+            m.userData.isUrbanWettable = true;
+            urbanMats.push(m);
+          }
         });
       }
 
-      // Mode manuel uniquement pendant la phase de test (auto désactivé)
-      let mode = 'dry'; // 'dry' | 'rain'
+      let mode = 'dry';
       let isRaining = false;
       let rainIntensity = 0.0;
       let rainWetness = 0.0;
       let overcast = 0.0;
       let lastMs = null;
 
-      const dummySplash = new THREE.Object3D();
-
-      function resolveImpactY(wx, wz) {
-        for (let i = 0; i < dynamicColliders.length; i++) {
-          const dc = dynamicColliders[i];
-          if (Math.hypot(dc.x - wx, dc.z - wz) <= dc.radius) return dc.topY;
-        }
-        for (let i = 0; i < staticColliders.length; i++) {
-          const sc = staticColliders[i];
-          if (Math.hypot(sc.x - wx, sc.z - wz) <= sc.radius) return sc.topY;
-        }
-        return 0.03;
-      }
-
       function update(nowMs) {
         if (lastMs === null) lastMs = nowMs;
         const dt = Math.min(0.1, Math.max(0.0, (nowMs - lastMs) * 0.001));
         lastMs = nowMs;
-        const t = (RAIN_SHARED_UNIFORMS.uRainTime.value += dt);
+        RAIN_SHARED_UNIFORMS.uRainTime.value += dt;
 
         isRaining = (mode === 'rain');
-
-        // 1. Fondu linéaire doux du ciel orageux (sans à-coup)
-        const overcastRate = isRaining ? 0.24 : 0.20;
+        if (isRaining && typeof ENVIRONMENT_MANAGER !== 'undefined' && ENVIRONMENT_MANAGER.ensureStormEnvironment) {
+          ENVIRONMENT_MANAGER.ensureStormEnvironment();
+        }
+        const overcastRate = isRaining ? 0.11 : 0.085;
         if (isRaining) overcast = Math.min(1.0, overcast + dt * overcastRate);
         else overcast = Math.max(0.0, overcast - dt * overcastRate);
 
-        // 2. La pluie démarre progressivement en fondu dès que l'orage s'installe (0.55 -> 0.95) et s'arrête en fondu avant le retour au beau temps
-        const overcastGate = Math.max(0.0, Math.min(1.0, (overcast - 0.55) / 0.40));
+        // Montée progressive : pluie fine au début -> grosse pluie ensuite (et coupure progressive ni trop longue ni trop courte à l'arrêt)
+        const overcastGate = Math.max(0.0, Math.min(1.0, (overcast - 0.48) / 0.50));
         const smoothGate = overcastGate * overcastGate * (3.0 - 2.0 * overcastGate);
-        const targetRain = isRaining ? smoothGate : 0.0;
-        rainIntensity += (targetRain - rainIntensity) * Math.min(1, dt * (isRaining ? 1.4 : 1.1));
-        if (rainIntensity < 0.005 && !isRaining) rainIntensity = 0.0;
-
-        // 3. Mouillage global progressif pendant la pluie, séchage progressif à l'arrêt
-        if (rainIntensity > 0.15) {
-          rainWetness = Math.min(1.0, rainWetness + dt * 0.065 * rainIntensity);
+        if (isRaining) {
+          rainIntensity += (smoothGate - rainIntensity) * Math.min(1, dt * 0.48);
         } else {
-          rainWetness = Math.max(0.0, rainWetness - dt * 0.045);
+          // Fin de pluie douce et progressive : forte pluie -> fine pluie -> dernières gouttes
+          rainIntensity += (0.0 - rainIntensity) * Math.min(1, dt * 0.42);
+          if (rainIntensity < 0.004) rainIntensity = 0.0;
         }
+        // Transition continue : la pluie fine est uniquement le début de la montée vers la forte pluie
+        const lightPhase = Math.min(1.0, rainIntensity / 0.45);
+        const hRaw = Math.max(0.0, (rainIntensity - 0.45) / 0.55);
+        const hSmooth = hRaw * hRaw * (3.0 - 2.0 * hRaw);
+        const countRatio = (0.04 + 0.46 * lightPhase) + 0.50 * hSmooth;
+        rainGeo.instanceCount = Math.max(1, Math.round(dropCount * countRatio));
+        splashGeo.instanceCount = Math.max(1, Math.round(splashCount * countRatio));
 
-        // Vent évolutif avec légères rafales naturelles
-        rainUniforms.uWind.value.set(
-          2.2 + Math.sin(t * 0.35) * 1.1 + Math.sin(t * 0.85) * 0.55,
-          0.6 + Math.cos(t * 0.28) * 0.75
-        );
+        // Temps monotone intégré pour ondulations & éclaboussures (zéro retour arrière / glissement lors des transitions)
+        RAIN_SHARED_UNIFORMS.uRippleTime.value += dt * (1.0 + rainIntensity * 0.42 + hSmooth * 1.40);
+
+        const prevWetness = rainWetness;
+        if (rainIntensity > 0.12) {
+          rainWetness = Math.min(1.0, rainWetness + dt * 0.060 * rainIntensity);
+        } else {
+          // Séchage progressif et fondu sans saut vers la texture sèche éclairée par le soleil
+          rainWetness += (0.0 - rainWetness) * Math.min(1, dt * 0.18);
+          if (rainWetness < 0.002) rainWetness = 0.0;
+        }
 
         RAIN_SHARED_UNIFORMS.uRainIntensity.value = rainIntensity;
         RAIN_SHARED_UNIFORMS.uRainWetness.value = rainWetness;
 
-        for (let i = 0; i < urbanMats.length; i++) {
-          urbanMats[i].mat.roughness = urbanMats[i].baseRough * (1.0 - rainWetness * 0.48);
+        if (Math.abs(rainWetness - prevWetness) > 0.0005) {
+          const roughMul = 1.0 - rainWetness * 0.72;
+          const colorMul = 1.0 - rainWetness * 0.24;
+          for (let i = 0; i < urbanMats.length; i++) {
+            const m = urbanMats[i];
+            const bRough = (m.userData.baseRough !== undefined) ? m.userData.baseRough : m.roughness;
+            m.roughness = Math.max(0.14, bRough * roughMul);
+            if (m.userData.baseColor) {
+              m.color.copy(m.userData.baseColor).multiplyScalar(colorMul);
+            }
+          }
         }
 
-        const activeRain = rainIntensity > 0.03;
+        const activeRain = rainIntensity > 0.008;
         rainMesh.visible = activeRain;
-        splashInst.visible = activeRain;
-
-        if (activeRain && typeof camera !== 'undefined') {
-          rainUniforms.uCamPos.value.copy(camera.position);
-          splashMat.opacity = 0.42 * rainIntensity;
-          for (let i = 0; i < splashCount; i++) {
-            const sp = splashSeeds[i];
-            const cycle = Math.floor(t * sp.freq + sp.phase);
-            const age = (t * sp.freq + sp.phase) % 1.0;
-            const jitterX = Math.sin(cycle * 12.9898 + i) * 3.5;
-            const jitterZ = Math.cos(cycle * 78.233 + i) * 3.5;
-            const sx = camera.position.x + sp.ox + jitterX;
-            const sz = camera.position.z + sp.oz + jitterZ;
-            const impactY = resolveImpactY(sx, sz);
-            const sc = (0.28 + age * 1.05) * sp.sizeMul;
-            dummySplash.position.set(sx, impactY, sz);
-            dummySplash.scale.set(sc, 1, sc);
-            dummySplash.updateMatrix();
-            splashInst.setMatrixAt(i, dummySplash.matrix);
-          }
-          splashInst.instanceMatrix.needsUpdate = true;
+        splashMesh.visible = activeRain;
+        if ((activeRain || rainWetness > 0.005) && typeof camera !== 'undefined') {
+          RAIN_SHARED_UNIFORMS.uRainCamPos.value.copy(camera.position);
         }
       }
 
@@ -6855,7 +8504,6 @@ varying vec3 vSwWorldPos;
       return {
         update,
         setMode(m) { if (m === 'rain' || m === 'dry') mode = m; },
-        registerDynamicCollider(obj) { if (obj) dynamicColliders.push(obj); },
         getOvercast: () => overcast,
         getState: () => ({ mode, isRaining, rainIntensity: Number(rainIntensity.toFixed(2)), rainWetness: Number(rainWetness.toFixed(2)), overcast: Number(overcast.toFixed(2)) })
       };
@@ -6887,17 +8535,18 @@ varying vec3 vSwWorldPos;
         if (statusEl) statusEl.textContent = `${label} (${totalPct}%)`;
       }
 
-      CITY_MATERIALS.whenReady((done, total) => {
-        texPct = Math.round((done / Math.max(1, total)) * 100);
-        updateLoadingUI('Préparation des textures');
-      }).catch(() => {}).then(() => {
-        texPct = 100;
-        updateLoadingUI('Préparation de l\'éclairage HDRI');
-        return ENVIRONMENT_MANAGER.preloadDayAndSunset((done, total) => {
+      Promise.all([
+        CITY_MATERIALS.whenReady((done, total) => {
+          texPct = Math.round((done / Math.max(1, total)) * 100);
+          updateLoadingUI('Préparation de la ville');
+        }).catch(() => { texPct = 100; }),
+        ENVIRONMENT_MANAGER.preloadDayAndSunset((done, total) => {
           hdriPct = Math.round((done / Math.max(1, total)) * 100);
-          updateLoadingUI('Préparation de l\'éclairage HDRI');
-        });
-      }).catch(() => {}).then(() => {
+          updateLoadingUI('Préparation de la ville');
+        }).catch(() => { hdriPct = 100; })
+      ]).then(() => {
+        texPct = 100; hdriPct = 100;
+        updateLoadingUI('Finalisation GPU');
         const revealScene = () => {
           if (overlay) {
             overlay.style.opacity = '0';
@@ -6916,17 +8565,14 @@ varying vec3 vSwWorldPos;
 
         };
         try {
-          TIME_OF_DAY.setPhase(0);
           TIME_OF_DAY.setAuto();
+          TIME_OF_DAY.update(performance.now());
           ENVIRONMENT_MANAGER.syncToCamera(camera);
           if (typeof renderer.compile === 'function') {
             renderer.compile(scene, camera);
           }
           renderer.render(scene, camera);
-          requestAnimationFrame(() => {
-            try { renderer.render(scene, camera); } catch (e) {}
-            requestAnimationFrame(revealScene);
-          });
+          requestAnimationFrame(revealScene);
         } catch (err) {
           console.error('Render init warning:', err);
           revealScene();
