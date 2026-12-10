@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>index</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -53,7 +53,7 @@
   </div>
 
   <!-- Top Bar -->
-  <header class="panel-glass fixed top-2 left-2 right-2 z-20 rounded-xl px-3 py-2 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+  <header class="panel-glass fixed top-2 left-2 right-2 z-20 rounded-xl px-3 py-2 flex flex-col gap-2">
     <div class="flex items-center justify-between gap-2">
       <div class="flex items-center gap-2 min-w-0">
         <div class="w-2 h-2 rounded-full bg-emerald-400 shrink-0"></div>
@@ -63,10 +63,10 @@
           <span id="hud-clock-period" class="hidden sm:inline text-[10px] text-slate-300 font-sans">Journée</span>
         </div>
       </div>
-      <button id="btn-toggle-legend" class="md:hidden px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 shrink-0">Infos</button>
+      <button id="btn-toggle-legend" class="px-2 py-1 text-[11px] font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 shrink-0">Infos</button>
     </div>
 
-    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0">
+    <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
       <button id="btn-view-all" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-sky-600 hover:bg-sky-500 text-white whitespace-nowrap transition">Global</button>
       <button id="btn-view-top" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Plan 2D</button>
       <button id="btn-view-q1" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-blue-300 whitespace-nowrap transition">Q1</button>
@@ -77,12 +77,11 @@
       <button id="btn-night-lock" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-indigo-200 whitespace-nowrap transition">Cycle: 74s</button>
       <button id="btn-toggle-labels" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-white whitespace-nowrap transition">IDs: OFF</button>
       <button id="btn-toggle-table" class="px-2.5 py-1 text-[11px] sm:text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Lots (<span id="lot-count-badge">0</span>)</button>
-      <button id="btn-toggle-legend-desk" class="hidden md:inline-block px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 whitespace-nowrap transition">Légende</button>
     </div>
   </header>
 
   <!-- Left Legend & Validation Panel -->
-  <aside id="legend-panel" class="hidden md:block panel-glass fixed left-2 bottom-2 z-20 rounded-xl p-3 w-72 max-w-[calc(100vw-16px)] max-h-[65vh] overflow-y-auto text-xs space-y-2.5">
+  <aside id="legend-panel" class="hidden panel-glass fixed left-2 bottom-2 z-20 rounded-xl p-3 w-72 max-w-[calc(100vw-16px)] max-h-[65vh] overflow-y-auto text-xs space-y-2.5">
     <div>
       <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Quartiers &amp; Parcelles</div>
       <div class="space-y-1.5">
@@ -539,6 +538,42 @@
           aoMap: null         // ex: './textures/sidewalk/concrete_ao.jpg'
         },
         normalScale: { x: 0.8, y: 0.8 },
+        aoMapIntensity: 1.0
+      },
+      sidewalk_q1_a: {
+        label: 'Trottoirs Q1 — Dalles béton A (concrete_pavers)',
+        category: 'sidewalk',
+        maxDim: 512,
+        color: 0xd8dee6,
+        roughness: 0.90,
+        metalness: 0.02,
+        uvScale: { x: 4, y: 4 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/concrete_pavers_1k/concrete_pavers_diff_1k.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/concrete_pavers_1k/concrete_pavers_nor_gl_1k.jpg',
+          roughnessMap: null,
+          aoMap: null
+        },
+        normalScale: { x: 0.95, y: 0.95 },
+        aoMapIntensity: 1.0
+      },
+      sidewalk_q1_b: {
+        label: 'Trottoirs Q1 — Dalles béton B (concrete_pavement_02)',
+        category: 'sidewalk',
+        maxDim: 512,
+        color: 0xd8dee6,
+        roughness: 0.90,
+        metalness: 0.02,
+        uvScale: { x: 4, y: 4 },
+        uvRotation: 0,
+        maps: {
+          map: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/concrete_pavement_02_1k/concrete_pavement_02_diff_1k.jpg',
+          normalMap: 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev/concrete_pavement_02_1k/concrete_pavement_02_nor_gl_1k.jpg',
+          roughnessMap: null,
+          aoMap: null
+        },
+        normalScale: { x: 0.95, y: 0.95 },
         aoMapIntensity: 1.0
       },
       sidewalk_curb: {
@@ -2005,8 +2040,7 @@
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(window.innerWidth, window.innerHeight);
-    const isMobileDevice = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '') || window.innerWidth < 900;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobileDevice ? 1.5 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.outputEncoding = THREE.sRGBEncoding;
     if (THREE.ACESFilmicToneMapping !== undefined) {
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -2094,15 +2128,16 @@
             url,
             (loadedTex) => {
               const finalize = () => {
-                if (isMobileDevice && loadedTex.image && loadedTex.image.width > 1024) {
+                const targetMaxDim = (cfg && cfg.maxDim) ? cfg.maxDim : 1024;
+                if (loadedTex.image && Math.max(loadedTex.image.width, loadedTex.image.height) > targetMaxDim) {
                   try {
                     const c = document.createElement('canvas');
-                    c.width = 1024;
-                    c.height = 1024;
+                    c.width = targetMaxDim;
+                    c.height = targetMaxDim;
                     const ctx = c.getContext('2d');
                     ctx.imageSmoothingEnabled = true;
                     ctx.imageSmoothingQuality = 'low';
-                    ctx.drawImage(loadedTex.image, 0, 0, 1024, 1024);
+                    ctx.drawImage(loadedTex.image, 0, 0, targetMaxDim, targetMaxDim);
                     loadedTex.image = c;
                   } catch (e) {}
                 }
@@ -2717,7 +2752,7 @@ float wetFbm(vec2 p) {
           mat.customProgramCacheKey = () => 'road_organic_wet_v14_realistic';
         }
         Object.assign(mat.userData, { registryKey: key, category: cfg.category, label: cfg.label, baseEnvIntensity: matParams.envMapIntensity });
-        if (key === 'sidewalk_surface') {
+        if (key === 'sidewalk_surface' || key === 'sidewalk_q1_a' || key === 'sidewalk_q1_b') {
           mat.onBeforeCompile = (shader) => {
             shader.uniforms.uRainWetness = RAIN_SHARED_UNIFORMS.uRainWetness;
             shader.uniforms.uRainIntensity = RAIN_SHARED_UNIFORMS.uRainIntensity;
@@ -3031,7 +3066,7 @@ varying vec3 vCityFogWorldPos;
             done++;
             if (onProgress) onProgress(done, total);
           }));
-          const timeout = new Promise(res => setTimeout(res, isMobileDevice ? 4500 : 7500));
+          const timeout = new Promise(res => setTimeout(res, 4500));
           return Promise.race([Promise.all(wrapped), timeout]);
         }
       };
@@ -3324,16 +3359,18 @@ varying vec3 vCityFogWorldPos;
         camera.lookAt(target.x, target.y + lookOffset, target.z);
       }
 
+      const _panForward = new THREE.Vector3();
+      const _panRight = new THREE.Vector3();
+      const _panUp = new THREE.Vector3(0, 1, 0);
       function panBy(dx, dy) {
         const panSpeed = Math.max(0.05, camDist * 0.004);
-        const forward = new THREE.Vector3();
-        camera.getWorldDirection(forward);
-        forward.y = 0;
-        if (forward.lengthSq() < 1e-6) forward.set(0, 0, -1);
-        forward.normalize();
-        const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
-        target.addScaledVector(right, -dx * panSpeed);
-        target.addScaledVector(forward, dy * panSpeed);
+        camera.getWorldDirection(_panForward);
+        _panForward.y = 0;
+        if (_panForward.lengthSq() < 1e-6) _panForward.set(0, 0, -1);
+        _panForward.normalize();
+        _panRight.crossVectors(_panForward, _panUp).normalize();
+        target.addScaledVector(_panRight, -dx * panSpeed);
+        target.addScaledVector(_panForward, dy * panSpeed);
       }
 
       const dom = renderer.domElement;
@@ -3342,7 +3379,7 @@ varying vec3 vCityFogWorldPos;
       dom.addEventListener('pointerdown', e => {
         if (e.pointerType === 'touch' && !e.isPrimary) return;
         isDragging = true;
-        isPanning = (e.button === 2 || e.shiftKey || navMode === 'pan');
+        isPanning = (navMode === 'pan');
         prevX = e.clientX;
         prevY = e.clientY;
         syncFromCamera();
@@ -3363,13 +3400,6 @@ varying vec3 vCityFogWorldPos;
         update();
       });
       window.addEventListener('pointerup', () => { isDragging = false; });
-      dom.addEventListener('wheel', e => {
-        e.preventDefault();
-        syncFromCamera();
-        const zoomFactor = e.deltaY > 0 ? 1.12 : 0.89;
-        camDist = Math.max(3, Math.min(3500, camDist * zoomFactor));
-        update();
-      }, { passive: false });
 
       let lastPinchDist = null;
       let lastPinchMid = null;
@@ -4607,7 +4637,72 @@ varying vec3 vCityFogWorldPos;
     // 3. Trottoirs périmétriques creux autour de chaque îlot (surface, bordures 20 cm et couloirs indépendants avec UVs métriques)
     (function buildSidewalks() {
       const curbH = CITY_CONFIG.curbHeight;
-      const strips = [];
+      const sidewalkSlots = UTILITY_SLOTS.filter(s => s.surface === 'sidewalk');
+      const stripsNeutral = []; // Q2 & Q3 inchangés (`sidewalk_surface`)
+      const stripsQ1A = [];     // Q1 uniquement (~55%)
+      const stripsQ1B = [];     // Q1 uniquement (~45%)
+
+      function pickQ1SidewalkVariant(cx, cz) {
+        const h = Math.abs(Math.sin(cx * 12.9898 + cz * 78.233 + 37.719) * 43758.5453) % 1;
+        return h < 0.55 ? 'A' : 'B';
+      }
+
+      function pushQ1SplitStrip(rect) {
+        const CHUNK_LEN = 8.0;
+        const alongX = rect.w >= rect.d;
+        const totalLen = alongX ? rect.w : rect.d;
+        const start = alongX ? (rect.x - rect.w / 2) : (rect.z - rect.d / 2);
+        const end = alongX ? (rect.x + rect.w / 2) : (rect.z + rect.d / 2);
+        const crossMin = alongX ? (rect.z - rect.d / 2) : (rect.x - rect.w / 2);
+        const crossMax = alongX ? (rect.z + rect.d / 2) : (rect.x + rect.w / 2);
+
+        if (totalLen <= CHUNK_LEN + 1.0) {
+          const target = pickQ1SidewalkVariant(rect.x, rect.z) === 'A' ? stripsQ1A : stripsQ1B;
+          target.push(rect);
+          return;
+        }
+
+        // Récupérer les emprises des regards/grilles sur cette bande pour ne jamais couper un trou circulaire
+        const blocked = [];
+        for (let i = 0; i < sidewalkSlots.length; i++) {
+          const s = sidewalkSlots[i];
+          const sw = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.length : s.width;
+          const sd = (s.rotation === Math.PI / 2 || s.rotation === -Math.PI / 2) ? s.width : s.length;
+          const sCrossMin = alongX ? (s.z - sd / 2) : (s.x - sw / 2);
+          const sCrossMax = alongX ? (s.z + sd / 2) : (s.x + sw / 2);
+          if (sCrossMax <= crossMin - 0.1 || sCrossMin >= crossMax + 0.1) continue;
+          const sAlongMin = (alongX ? (s.x - sw / 2) : (s.z - sd / 2)) - 0.18;
+          const sAlongMax = (alongX ? (s.x + sw / 2) : (s.z + sd / 2)) + 0.18;
+          if (sAlongMax > start && sAlongMin < end) {
+            blocked.push([sAlongMin, sAlongMax]);
+          }
+        }
+
+        const count = Math.max(1, Math.round(totalLen / CHUNK_LEN));
+        const step = totalLen / count;
+        let cur = start;
+        for (let k = 1; k <= count; k++) {
+          let next = (k === count) ? end : (start + k * step);
+          if (k < count) {
+            for (let bIdx = 0; bIdx < blocked.length; bIdx++) {
+              const [b0, b1] = blocked[bIdx];
+              if (next > b0 && next < b1) {
+                next = (b1 + 0.05 < end - 0.8) ? (b1 + 0.05) : (b0 - 0.05);
+                break;
+              }
+            }
+            if (next <= cur + 0.5 || next >= end - 0.5) continue;
+          }
+          const segLen = next - cur;
+          const mid = (cur + next) * 0.5;
+          const subRect = alongX
+            ? { x: mid, z: rect.z, w: segLen, d: rect.d }
+            : { x: rect.x, z: mid, w: rect.w, d: segLen };
+          const target = pickQ1SidewalkVariant(subRect.x, subRect.z) === 'A' ? stripsQ1A : stripsQ1B;
+          target.push(subRect);
+          cur = next;
+        }
+      }
 
       blocks.forEach(b => {
         const outerW = b.xMaxRoadEdge - b.xMinRoadEdge;
@@ -4617,26 +4712,45 @@ varying vec3 vCityFogWorldPos;
 
         // Bande Nord (inclut les coins NW et NE)
         const nD = b.zMinInner - b.zMinRoadEdge;
-        strips.push({ x: outerCx, z: b.zMinRoadEdge + nD / 2, w: outerW, d: nD });
-
         // Bande Sud (inclut les coins SW et SE)
         const sD = b.zMaxRoadEdge - b.zMaxInner;
-        strips.push({ x: outerCx, z: b.zMaxInner + sD / 2, w: outerW, d: sD });
-
         // Bande Ouest (entre bandes Nord et Sud -> aucun chevauchement)
         const wW = b.xMinInner - b.xMinRoadEdge;
-        strips.push({ x: b.xMinRoadEdge + wW / 2, z: innerCz, w: wW, d: innerD });
-
         // Bande Est (entre bandes Nord et Sud -> aucun chevauchement)
         const eW = b.xMaxRoadEdge - b.xMaxInner;
-        strips.push({ x: b.xMaxInner + eW / 2, z: innerCz, w: eW, d: innerD });
+
+        const blockStrips = [
+          { x: outerCx, z: b.zMinRoadEdge + nD / 2, w: outerW, d: nD },
+          { x: outerCx, z: b.zMaxInner + sD / 2, w: outerW, d: sD },
+          { x: b.xMinRoadEdge + wW / 2, z: innerCz, w: wW, d: innerD },
+          { x: b.xMaxInner + eW / 2, z: innerCz, w: eW, d: innerD }
+        ];
+
+        if (b.districtId === 'Q1') {
+          blockStrips.forEach(pushQ1SplitStrip);
+        } else {
+          blockStrips.forEach(st => stripsNeutral.push(st));
+        }
       });
 
-      // Surface supérieure des trottoirs découpée pour les regards/grilles (matériau `sidewalk_surface` + UVs métriques)
-      const sidewalkSlots = UTILITY_SLOTS.filter(s => s.surface === 'sidewalk');
-      const swTopGeo = createMetricQuadWithHolesGeometry(strips, curbH, sidewalkSlots);
-      const swTopMesh = new THREE.Mesh(swTopGeo, CITY_MATERIALS.getMaterial('sidewalk_surface'));
-      sidewalksGroup.add(swTopMesh);
+      // Q2 & Q3 : surface supérieure neutre inchangée (`sidewalk_surface`)
+      if (stripsNeutral.length > 0) {
+        const swTopGeo = createMetricQuadWithHolesGeometry(stripsNeutral, curbH, sidewalkSlots);
+        const swTopMesh = new THREE.Mesh(swTopGeo, CITY_MATERIALS.getMaterial('sidewalk_surface'));
+        sidewalksGroup.add(swTopMesh);
+      }
+
+      // Q1 uniquement : 2 meshes statiques alternant `sidewalk_q1_a` (~55%) et `sidewalk_q1_b` (~45%)
+      if (stripsQ1A.length > 0) {
+        const q1AGeo = createMetricQuadWithHolesGeometry(stripsQ1A, curbH, sidewalkSlots);
+        const q1AMesh = new THREE.Mesh(q1AGeo, CITY_MATERIALS.getMaterial('sidewalk_q1_a'));
+        sidewalksGroup.add(q1AMesh);
+      }
+      if (stripsQ1B.length > 0) {
+        const q1BGeo = createMetricQuadWithHolesGeometry(stripsQ1B, curbH, sidewalkSlots);
+        const q1BMesh = new THREE.Mesh(q1BGeo, CITY_MATERIALS.getMaterial('sidewalk_q1_b'));
+        sidewalksGroup.add(q1BMesh);
+      }
 
       // Bordures verticales 0.20 m autour de chaque îlot (matériau indépendant `sidewalk_curb` + UVs métriques)
       const curbFaceCount = blocks.length * 4;
@@ -6319,8 +6433,9 @@ varying vec3 vPoleWorldPos;
               }
             }
 
-            // Diffusion colorée des écrans publicitaires Q1/Q2 sur le sol et objets proches
+            // Diffusion colorée des écrans publicitaires Q1 (simple face) / Q2 (double face) sur le sol
             if (s.adGlowHex && (s.districtId === 'Q1' || s.districtId === 'Q2')) {
+              const isDoubleSided = (s.districtId === 'Q2');
               const sx = (s.scale && s.scale.x) ? s.scale.x : 1.0;
               const sz = (s.scale && s.scale.z) ? s.scale.z : 1.0;
               const locX = (s.districtId === 'Q1' ? 1.38 : 1.16) * sx;
@@ -6342,9 +6457,18 @@ varying vec3 vPoleWorldPos;
                 for (let px = adMinPx; px <= adMaxPx; px++) {
                   const wx = ((px + 0.5) / size) * 1200.0 - 600.0;
                   const dx = wx - ax;
+                  let dirMask = 1.0;
+                  if (!isDoubleSided) {
+                    const vAd = dx * sinR + dz * cosR;
+                    if (vAd <= -0.25) continue;
+                    if (vAd < 0.90) {
+                      const t = (vAd + 0.25) / 1.15;
+                      dirMask = t * t * (3.0 - 2.0 * t);
+                    }
+                  }
                   const d2 = (dx * dx + dz * dz) / (adRad * adRad);
                   if (d2 >= 1.0) continue;
-                  const fall = Math.exp(-d2 * 3.1) * (1.0 - d2) * 1.18;
+                  const fall = Math.exp(-d2 * 3.1) * (1.0 - d2) * 1.18 * dirMask;
                   const idx = (pz * size + px) * 3;
                   accum[idx]     += ar * fall;
                   accum[idx + 1] += ag * fall;
@@ -6837,7 +6961,6 @@ float shWetNoise(vec2 p) {
         const hasDropMapUniform = (window.RAIN_SHARED_UNIFORMS && window.RAIN_SHARED_UNIFORMS.uHasGlassDropMap)
           ? window.RAIN_SHARED_UNIFORMS.uHasGlassDropMap
           : { value: 0.0 };
-        const isMobileShader = (typeof isMobileDevice !== 'undefined' && isMobileDevice);
         const mat = new THREE.MeshPhysicalMaterial({
           name,
           color: baseHex,
@@ -6851,7 +6974,7 @@ float shWetNoise(vec2 p) {
           opacity: Number((opacity * 0.56).toFixed(3)),
           depthWrite: false
         });
-        const cacheKey = `liquid_glass_${name}_${lightHex.toString(16)}_${isRoof ? 'r' : 'w'}_${isMobileShader ? 'm' : 'd'}`;
+        const cacheKey = `liquid_glass_${name}_${lightHex.toString(16)}_${isRoof ? 'r' : 'w'}_m`;
         mat.onBeforeCompile = (shader) => {
           shader.uniforms.uStreetlightLevel = slUniform;
           shader.uniforms.uShelterLightCol = { value: lightCol };
@@ -7022,7 +7145,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
                     vec2 pUv = luv * vec2(${isRoof ? '1.35, 1.05' : '1.0, 2.85'});
 
                     // Couche 1 : grains fins progressifs dès le début de la pluie
-                    vec3 grainD = lgStaticDrops(pUv, ${isMobileShader ? '22.0' : '26.0'}, 0.90 * wetFade, 0.14, 0.32, 1.10);
+                    vec3 grainD = lgStaticDrops(pUv, 22.0, 0.90 * wetFade, 0.14, 0.32, 1.10);
                     vec2 dropNrm = grainD.xy * 0.95;
                     float dropMask = grainD.z * alphaFade;
                     float trailDark = 0.0;
@@ -7044,11 +7167,10 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
                         float trailFadeOut = smoothstep(0.02, 0.45, uRainWetness);
                         float g1 = 0.0;
                         vec4 tr1 = lgThinRivulets(pUv, uRainTime, vec2(4.2, 1.25), rainDrive, 11.7, g1);
-                        ${isMobileShader ? '' : 'float g2 = 0.0; vec4 tr2 = lgThinRivulets(pUv + vec2(0.41, 0.23), uRainTime * 0.85, vec2(6.5, 1.55), rainDrive, 29.3, g2);'}
-                        vec2 trNrm = tr1.xy ${isMobileShader ? '' : '+ tr2.xy * 0.85'};
-                        float trDrop = ${isMobileShader ? 'tr1.z' : 'max(tr1.z, tr2.z)'};
-                        trailDark = (${isMobileShader ? 'tr1.w' : 'clamp(tr1.w + tr2.w * 0.85, 0.0, 1.0)'}) * trailFadeOut;
-                        trailGlint = (${isMobileShader ? 'g1' : 'clamp(g1 + g2 * 0.85, 0.0, 1.0)'}) * trailFadeOut;
+                        vec2 trNrm = tr1.xy;
+                        float trDrop = tr1.z;
+                        trailDark = tr1.w * trailFadeOut;
+                        trailGlint = g1 * trailFadeOut;
                         dropNrm = mix(dropNrm, trNrm * 1.15, trDrop * trailFadeOut);
                         dropMask = clamp(max(dropMask, trDrop * trailFadeOut), 0.0, 1.0);
                       }
@@ -7153,7 +7275,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
       const shelterAdReadyPromises = [];
       const shelterAdQueue = [];
       let shelterAdActive = 0;
-      const SHELTER_AD_CONCURRENCY = isMobileDevice ? 2 : 6;
+      const SHELTER_AD_CONCURRENCY = 2;
       function pumpShelterAdQueue() {
         while (shelterAdActive < SHELTER_AD_CONCURRENCY && shelterAdQueue.length > 0) {
           const job = shelterAdQueue.shift();
@@ -7172,7 +7294,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
               url,
               (tex) => {
                 let finalTex = tex;
-                if (isMobileDevice && maxMobileDim && tex.image && Math.max(tex.image.width, tex.image.height) > maxMobileDim) {
+                if (maxMobileDim && tex.image && Math.max(tex.image.width, tex.image.height) > maxMobileDim) {
                   try {
                     const iw = tex.image.width, ih = tex.image.height;
                     const scale = maxMobileDim / Math.max(iw, ih);
@@ -7187,7 +7309,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
                   } catch (e) {}
                 }
                 finalTex.encoding = THREE.sRGBEncoding;
-                finalTex.anisotropy = isMobileDevice ? 1 : 2;
+                finalTex.anisotropy = 1;
                 finalTex.minFilter = THREE.LinearFilter;
                 finalTex.magFilter = THREE.LinearFilter;
                 finalTex.generateMipmaps = false;
@@ -7322,7 +7444,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
         opacity: 0.0,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        side: THREE.DoubleSide
+        side: THREE.FrontSide
       }));
 
       const adHaloMeshes = [];
@@ -7338,7 +7460,7 @@ vec4 lgThinRivulets(vec2 uv, float t, vec2 scale, float rainDrive, float seed, o
       });
 
       window.__SHELTER_ADS_READY__ = () => {
-        const timeout = new Promise(res => setTimeout(res, isMobileDevice ? 4500 : 7500));
+        const timeout = new Promise(res => setTimeout(res, 4500));
         return Promise.race([Promise.all(shelterAdReadyPromises), timeout]);
       };
 
@@ -8689,7 +8811,7 @@ varying vec3 vTsWorldPos;
             if (options.repeat) tex.repeat.set(options.repeat.x || 1, options.repeat.y || 1);
             tex.wrapS = THREE.RepeatWrapping;
             tex.wrapT = THREE.RepeatWrapping;
-            tex.anisotropy = isMobileDevice ? 1 : 2;
+            tex.anisotropy = 1;
             tex.needsUpdate = true;
             const slot = options.slot || 'map';
             if (mat[slot] && typeof mat[slot].dispose === 'function') mat[slot].dispose();
@@ -8705,7 +8827,7 @@ varying vec3 vTsWorldPos;
       (function applyR2SignalTextures() {
         const R2_BASE = 'https://pub-bc5e3bcb5c504dd5bfb1a999c10cee69.r2.dev';
         const texCache = new Map();
-        const aniso = isMobileDevice ? 1 : 2;
+        const aniso = 1;
 
         function getTex(url, isColor, repX, repY) {
           const key = url + '|' + repX + 'x' + repY + '|' + (isColor ? 'c' : 'd');
@@ -8899,7 +9021,7 @@ varying vec3 vTsWorldPos;
           Promise.all([loadImg(nrmUrl), loadImg(maskUrl)]).then(([nrmImg, maskImg]) => {
             if (!nrmImg || !maskImg) return;
             try {
-              const sz = isMobileDevice ? 512 : 1024;
+              const sz = 512;
               const cN = document.createElement('canvas'); cN.width = sz; cN.height = sz;
               const ctxN = cN.getContext('2d');
               ctxN.drawImage(nrmImg, 0, 0, sz, sz);
@@ -8924,7 +9046,7 @@ varying vec3 vTsWorldPos;
               tex.minFilter = THREE.LinearMipmapLinearFilter;
               tex.magFilter = THREE.LinearFilter;
               tex.generateMipmaps = true;
-              tex.anisotropy = isMobileDevice ? 1 : 2;
+              tex.anisotropy = 1;
               tex.needsUpdate = true;
               window.RAIN_SHARED_UNIFORMS.uGlassDropMap.value = tex;
               window.RAIN_SHARED_UNIFORMS.uHasGlassDropMap.value = 1.0;
@@ -8932,7 +9054,7 @@ varying vec3 vTsWorldPos;
               texLoader.load(nrmUrl, (t) => {
                 t.wrapS = THREE.RepeatWrapping;
                 t.wrapT = THREE.RepeatWrapping;
-                t.anisotropy = isMobileDevice ? 1 : 2;
+                t.anisotropy = 1;
                 window.RAIN_SHARED_UNIFORMS.uGlassDropMap.value = t;
                 window.RAIN_SHARED_UNIFORMS.uHasGlassDropMap.value = 1.0;
               });
@@ -10075,10 +10197,6 @@ varying vec3 vTsWorldPos;
 
     const legendPanel = document.getElementById('legend-panel');
     document.getElementById('btn-toggle-legend').addEventListener('click', () => legendPanel.classList.toggle('hidden'));
-    document.getElementById('btn-toggle-legend-desk').addEventListener('click', () => {
-      legendPanel.classList.toggle('hidden');
-      legendPanel.classList.toggle('md:block');
-    });
 
     const drawer = document.getElementById('parcel-drawer');
     document.getElementById('btn-toggle-table').addEventListener('click', () => drawer.classList.toggle('hidden'));
@@ -10203,13 +10321,13 @@ varying vec3 vTsWorldPos;
 
 
 
-      // Conversion légère d'un EXR en texture de ciel LDR compacte (512x256 mobile / 1024x512 desktop)
+      // Conversion légère d'un EXR en texture de ciel LDR compacte (512x256 mobile)
       function bakeSkyTextureFromEXR(exrTex, key) {
         try {
           const img = exrTex && exrTex.image;
           if (!img || !img.data || !img.width || !img.height) return null;
-          const outW = isMobileDevice ? 512 : 1024;
-          const outH = isMobileDevice ? 256 : 512;
+          const outW = 512;
+          const outH = 256;
           const c = document.createElement('canvas');
           c.width = outW;
           c.height = outH;
@@ -11352,7 +11470,7 @@ varying vec3 vTsWorldPos;
 
       RAIN_SHARED_UNIFORMS.uShelterMask.value = buildShelterMaskTexture();
 
-      const dropCount = isMobileDevice ? 2100 : 3000;
+      const dropCount = 2100;
       const boxW = 66.0, boxH = 40.0, boxD = 66.0;
       const baseQuad = new THREE.PlaneGeometry(0.011, 1.15);
       const rainGeo = new THREE.InstancedBufferGeometry();
@@ -11456,7 +11574,7 @@ varying vec3 vTsWorldPos;
       scene.add(rainMesh);
 
       // Éclaboussures propres au sol (1 seul draw call instancié, zéro allocation par frame, masquées sous les abribus)
-      const splashCount = isMobileDevice ? 320 : 520;
+      const splashCount = 320;
       const splashBoxW = 54.0, splashBoxD = 54.0;
       const splashBase = new THREE.PlaneGeometry(0.24, 0.24);
       splashBase.rotateX(-Math.PI / 2);
@@ -11550,7 +11668,7 @@ varying vec3 vTsWorldPos;
       scene.add(splashMesh);
 
       // Éclaboussures au sol autour des abribus (niveau trottoir, hors zone couverte, même intensité et séchage)
-      const shSplashCount = isMobileDevice ? 110 : 180;
+      const shSplashCount = 110;
       const shSplashGeo = new THREE.InstancedBufferGeometry();
       shSplashGeo.index = splashBase.index;
       shSplashGeo.attributes.position = splashBase.attributes.position;
